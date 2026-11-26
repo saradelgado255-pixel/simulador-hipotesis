@@ -1112,56 +1112,60 @@ function densidad(x,sol){
 function dibujarGrafica(sol,cfg){
   const cv=$('grafica');
   const sc=setupCanvas(cv); const ctx=sc.ctx, w=sc.w, h=sc.h;
-  const pad={l:14,r:14,t:22,b:44};
+  ctx.clearRect(0,0,w,h);
+  const pad={l:22,r:22,t:34,b:54};
   const stat=sol.stat;
   const cand=[-4,4,stat];
   if(sol.critL!=null) cand.push(sol.critL);
   if(sol.critR!=null) cand.push(sol.critR);
-  const xMin=Math.min.apply(null,cand)-0.6, xMax=Math.max.apply(null,cand)+0.6;
+  const xMin=Math.min.apply(null,cand)-0.5, xMax=Math.max.apply(null,cand)+0.5;
   const d0=densidad(0,sol);
   const X=function(x){ return pad.l+(x-xMin)/(xMax-xMin)*(w-pad.l-pad.r); };
-  const Y=function(y){ return h-pad.b-y/d0*(h-pad.t-pad.b)*0.92; };
+  const Y=function(y){ return h-pad.b-y/d0*(h-pad.t-pad.b)*0.94; };
   const critL=sol.critL, critR=sol.critR, cola=cfg.cola;
   const area=function(a,b,color){
     if(b<=a) return;
     ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(X(a),Y(0));
-    const pasos=140;
+    const pasos=180;
     for(let i=0;i<=pasos;i++){ const x=a+(b-a)*i/pasos; ctx.lineTo(X(x),Y(densidad(x,sol))); }
     ctx.lineTo(X(b),Y(0)); ctx.closePath(); ctx.fill();
   };
-  if(cola==='dos'){ if(critL!=null) area(xMin,critL,'rgba(229,62,62,.5)'); if(critR!=null) area(critR,xMax,'rgba(229,62,62,.5)'); }
-  else if(cola==='derecha' && critR!=null) area(critR,xMax,'rgba(229,62,62,.5)');
-  else if(cola==='izquierda' && critL!=null) area(xMin,critL,'rgba(229,62,62,.5)');
-  const nl=(critL!=null?critL:xMin), nr=(critR!=null?critR:xMax);
-  area(nl,nr,'rgba(56,161,205,.0)');
-  area(nl,nr,'rgba(56,161,105,.18)');
-  if(cola==='dos'){ area(Math.abs(stat),xMax,'rgba(66,153,225,.42)'); area(xMin,-Math.abs(stat),'rgba(66,153,225,.42)'); }
-  else if(cola==='derecha') area(stat,xMax,'rgba(66,153,225,.42)');
-  else area(xMin,stat,'rgba(66,153,225,.42)');
+  if(cola==='dos'){ if(critL!=null) area(xMin,critL,'rgba(253,186,116,.55)'); if(critR!=null) area(critR,xMax,'rgba(253,186,116,.55)'); }
+  else if(cola==='derecha' && critR!=null) area(critR,xMax,'rgba(253,186,116,.55)');
+  else if(cola==='izquierda' && critL!=null) area(xMin,critL,'rgba(253,186,116,.55)');
+  if(cola==='dos'){ area(Math.abs(stat),xMax,'rgba(49,130,206,.28)'); area(xMin,-Math.abs(stat),'rgba(49,130,206,.28)'); }
+  else if(cola==='derecha') area(stat,xMax,'rgba(49,130,206,.28)');
+  else area(xMin,stat,'rgba(49,130,206,.28)');
+  ctx.strokeStyle='#4a5568'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(pad.l-10,Y(0)); ctx.lineTo(w-pad.r+8,Y(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(w-pad.r+8,Y(0)); ctx.lineTo(w-pad.r+1,Y(0)-4); ctx.moveTo(w-pad.r+8,Y(0)); ctx.lineTo(w-pad.r+1,Y(0)+4); ctx.stroke();
+  ctx.font='12px sans-serif'; ctx.fillStyle='#4a5568'; ctx.textAlign='center';
+  for(let gx=Math.ceil(xMin);gx<=Math.floor(xMax);gx++){
+    ctx.beginPath(); ctx.moveTo(X(gx),Y(0)); ctx.lineTo(X(gx),Y(0)+4); ctx.stroke();
+    ctx.fillText(String(gx),X(gx),Y(0)+19);
+  }
   ctx.beginPath();
-  for(let i=0;i<=200;i++){ const x=xMin+(xMax-xMin)*i/200; const px=X(x), py=Y(densidad(x,sol)); if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
-  ctx.strokeStyle='#1e3a5f'; ctx.lineWidth=2.2; ctx.stroke();
-  ctx.font='11px sans-serif'; ctx.fillStyle='#718096'; ctx.textAlign='center';
-  for(let gx=Math.ceil(xMin);gx<=Math.floor(xMax);gx++){ ctx.fillText(String(gx),X(gx),h-pad.b+14); }
-  ctx.beginPath(); ctx.moveTo(X(0),Y(0)); ctx.lineTo(X(0),Y(0)-6); ctx.strokeStyle='#a0aec0'; ctx.stroke();
+  for(let i=0;i<=240;i++){ const x=xMin+(xMax-xMin)*i/240; const px=X(x), py=Y(densidad(x,sol)); if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+  ctx.strokeStyle='#1a202c'; ctx.lineWidth=2.4; ctx.stroke();
   const nombreEje=(sol.tipo==='media'&&!sol.usaZ)?'t':'Z';
-  const lineasCrit=[];
-  if(critL!=null && cola!=='derecha') lineasCrit.push({x:critL,txt:'\u2212'+nombreEje+' cr\u00edt = '+f4(Math.abs(critL))});
-  if(critR!=null && cola!=='izquierda') lineasCrit.push({x:critR,txt:'+'+nombreEje+' cr\u00edt = '+f4(critR)});
-  lineasCrit.forEach(function(c){
-    ctx.beginPath(); ctx.moveTo(X(c.x),pad.t); ctx.lineTo(X(c.x),Y(0)); ctx.strokeStyle='#c53030'; ctx.lineWidth=1.6; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle='#c53030'; ctx.fillText(c.txt,X(c.x),pad.t-8);
+  const etiquetaCrit=[];
+  if(critL!=null && cola!=='derecha') etiquetaCrit.push({x:critL,txt:'critico '+f4(Math.abs(critL)),der:false});
+  if(critR!=null && cola!=='izquierda') etiquetaCrit.push({x:critR,txt:'critico '+f4(critR),der:true});
+  ctx.font='bold 12px sans-serif';
+  etiquetaCrit.forEach(function(c){
+    ctx.beginPath(); ctx.moveTo(X(c.x),Y(0)); ctx.lineTo(X(c.x),pad.t+4); ctx.strokeStyle='#dd6b20'; ctx.lineWidth=1.8; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#c05621'; ctx.textAlign=c.der?'right':'left';
+    ctx.fillText(c.txt,X(c.x)+(c.der?-7:7),Y(d0*0.5));
   });
   const mx=X(stat);
-  ctx.beginPath(); ctx.moveTo(mx,pad.t+14); ctx.lineTo(mx,Y(0)); ctx.strokeStyle='#dd6b20'; ctx.lineWidth=2.6; ctx.stroke();
-  ctx.beginPath(); ctx.arc(mx,30,5,0,Math.PI*2); ctx.fillStyle='#dd6b20'; ctx.fill();
-  ctx.fillStyle='#c05621'; ctx.font='bold 12px sans-serif'; ctx.fillText(nombreEje+' = '+f4(stat),mx,66);
-  const esT=(sol.tipo==='media'&&!sol.usaZ);
-  ctx.fillStyle='#2b6cb0'; ctx.font='bold 12px sans-serif'; ctx.textAlign='left';
-  ctx.fillText('Valor p = '+f4(sol.pval),Math.min(mx+80,w-110),48);
-  ctx.textAlign='center'; ctx.fillStyle='#1e3a5f'; ctx.font='bold 13px sans-serif';
-  ctx.fillText((esT?'Distribuci\u00f3n t de Student (gl = '+sol.df+')':'Distribuci\u00f3n Normal Z')+' \u00b7 \u03b1 = '+f4(sol.alpha),w/2,h-8);
-  chartState={sol:sol,cfg:cfg,X:X,Y:Y,xMin:xMin,xMax:xMax,critL:critL,critR:critR,stat:stat,esT:esT,beta:false};
+  ctx.beginPath(); ctx.moveTo(mx,Y(0)); ctx.lineTo(mx,pad.t-2); ctx.strokeStyle='#276749'; ctx.lineWidth=2.6; ctx.stroke();
+  ctx.fillStyle='#276749'; ctx.textAlign='center'; ctx.font='bold 13px sans-serif';
+  ctx.fillText(nombreEje+' = '+f4(stat),mx,pad.t-8);
+  ctx.fillStyle='#2b6cb0'; ctx.font='bold 12px sans-serif'; ctx.textAlign='right';
+  ctx.fillText('valor p = '+f4(sol.pval),w-pad.r,pad.t+4);
+  ctx.textAlign='center'; ctx.fillStyle='#718096'; ctx.font='12px sans-serif';
+  ctx.fillText((sol.tipo==='media'&&!sol.usaZ)?('Distribucion t de Student (gl = '+sol.df+') \u00b7 \u03b1 = '+f4(sol.alpha)):('Distribucion Normal Z \u00b7 \u03b1 = '+f4(sol.alpha)),w/2,h-10);
+  chartState={sol:sol,cfg:cfg,X:X,Y:Y,xMin:xMin,xMax:xMax,critL:critL,critR:critR,stat:stat,esT:(sol.tipo==='media'&&!sol.usaZ),beta:false};
   cv.onmousemove=tooltipGraficaHandler;
   cv.onmouseleave=function(){ $('tooltipGrafica').style.display='none'; };
 }
