@@ -1149,8 +1149,8 @@ function dibujarGrafica(sol,cfg){
   ctx.strokeStyle='#1a202c'; ctx.lineWidth=2.4; ctx.stroke();
   const nombreEje=(sol.tipo==='media'&&!sol.usaZ)?'t':'Z';
   const etiquetaCrit=[];
-  if(critL!=null && cola!=='derecha') etiquetaCrit.push({x:critL,txt:'critico '+f4(Math.abs(critL)),der:false});
-  if(critR!=null && cola!=='izquierda') etiquetaCrit.push({x:critR,txt:'critico '+f4(critR),der:true});
+  if(critL!=null && cola!=='derecha') etiquetaCrit.push({x:critL,txt:'crit\u00edtico '+f4(Math.abs(critL)),der:false});
+  if(critR!=null && cola!=='izquierda') etiquetaCrit.push({x:critR,txt:'crit\u00edtico '+f4(critR),der:true});
   ctx.font='bold 12px sans-serif';
   etiquetaCrit.forEach(function(c){
     ctx.beginPath(); ctx.moveTo(X(c.x),Y(0)); ctx.lineTo(X(c.x),pad.t+4); ctx.strokeStyle='#dd6b20'; ctx.lineWidth=1.8; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
@@ -1164,7 +1164,7 @@ function dibujarGrafica(sol,cfg){
   ctx.fillStyle='#2b6cb0'; ctx.font='bold 12px sans-serif'; ctx.textAlign='right';
   ctx.fillText('valor p = '+f4(sol.pval),w-pad.r,pad.t+4);
   ctx.textAlign='center'; ctx.fillStyle='#718096'; ctx.font='12px sans-serif';
-  ctx.fillText((sol.tipo==='media'&&!sol.usaZ)?('Distribucion t de Student (gl = '+sol.df+') \u00b7 \u03b1 = '+f4(sol.alpha)):('Distribucion Normal Z \u00b7 \u03b1 = '+f4(sol.alpha)),w/2,h-10);
+  ctx.fillText((sol.tipo==='media'&&!sol.usaZ)?('Distribuci\u00f3n t de Student (gl = '+sol.df+') \u00b7 \u03b1 = '+f4(sol.alpha)):('Distribuci\u00f3n Normal Z \u00b7 \u03b1 = '+f4(sol.alpha)),w/2,h-10);
   chartState={sol:sol,cfg:cfg,X:X,Y:Y,xMin:xMin,xMax:xMax,critL:critL,critR:critR,stat:stat,esT:(sol.tipo==='media'&&!sol.usaZ),beta:false};
   cv.onmousemove=tooltipGraficaHandler;
   cv.onmouseleave=function(){ $('tooltipGrafica').style.display='none'; };
@@ -1236,7 +1236,7 @@ function tooltipGraficaHandler(ev){
     const nombre=st.esT?'t':'Z';
     if(esStat) txt='\uD83E\uDD7E ESTAD\u00cdSTICO CALCULADO: '+nombre+' = '+f4(st.stat)+'\nLa estimaci\u00f3n muestral se aleja '+f4(Math.abs(st.stat))+' errores est\u00e1ndar del valor nulo \u03bc\u2080.\n\nComparaci\u00f3n: valor p ('+f4(st.sol.pval)+') '+(st.sol.pval<st.sol.alpha?'<':'\u2265')+' \u03b1 ('+f4(st.sol.alpha)+') \u2192 '+(st.sol.pval<st.sol.alpha?'se rechaza H\u2080':'NO se rechaza H\u2080')+'.';
     else{
-      if(enRechazo) txt='\uD83D\uDD34 REGI\u00d3N DE RECHAZO: si el estad\u00edstico cae aqu\u00ed se rechaza H\u2080.\nSu \u00e1rea total es \u03b1 = '+f4(st.sol.alpha)+(st.cfg.cola==='dos'?' ('+(f4(st.sol.alpha/2))+' en cada cola).':'')+'.\nSi H\u2080 fuera verdadera, un resultado aqu\u00ed ser\u00eda un Error Tipo I (falsa alarma) con probabilidad \u03b1.\nValor cr\u00edtico: '+(st.cfg.cola==='izquierda'?"\u2212"+(-st.critL).toFixed(4):(st.cfg.cola==='derecha'?"+"+f4(st.critR):'\u00b1 '+f4(st.critR)))+'\n\nValor p = '+f4(st.sol.pval)+' '+(st.sol.pval<st.sol.alpha?'< \u03b1 \u2192 se rechaza H\u2080':'\u2265 \u03b1 \u2192 no se rechaza H\u2080');
+      if(enRechazo) txt='\uD83D\uDFE0 REGI\u00d3N DE RECHAZO: si el estad\u00edstico cae aqu\u00ed se rechaza H\u2080.\nSu \u00e1rea total es \u03b1 = '+f4(st.sol.alpha)+(st.cfg.cola==='dos'?' ('+(f4(st.sol.alpha/2))+' en cada cola).':'')+'.\nSi H\u2080 fuera verdadera, un resultado aqu\u00ed ser\u00eda un Error Tipo I (falsa alarma) con probabilidad \u03b1.\nValor cr\u00edtico: '+(st.cfg.cola==='izquierda'?"\u2212"+(-st.critL).toFixed(4):(st.cfg.cola==='derecha'?"+"+f4(st.critR):'\u00b1 '+f4(st.critR)))+'\n\nValor p = '+f4(st.sol.pval)+' '+(st.sol.pval<st.sol.alpha?'< \u03b1 \u2192 se rechaza H\u2080':'\u2265 \u03b1 \u2192 no se rechaza H\u2080');
       else txt='\uD83E\uDDE2 ZONA DE NO RECHAZO: si el estad\u00edstico cae aqu\u00ed NO se rechaza H\u2080.\nSu \u00e1rea es 1\u2212\u03b1 = '+f4(1-st.sol.alpha)+': resultados compatibles con H\u2080 al nivel de significancia elegido.\nEsto NO prueba que H\u2080 sea verdadera: solo indica que la diferencia observada puede deberse al azar del muestreo.\n\nValor p = '+f4(st.sol.pval)+' '+(st.sol.pval<st.sol.alpha?'< \u03b1 \u2192 se rechaza H\u2080':'\u2265 \u03b1 \u2192 no se rechaza H\u2080');
     }
     const enColaP=(st.cfg.cola==='dos')?(Math.abs(x)>=Math.abs(st.stat)):(st.cfg.cola==='derecha'?x>st.stat:x<st.stat);
