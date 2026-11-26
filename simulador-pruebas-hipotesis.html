@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Interactivo de Pruebas de Hipótesis</title>
+<style>
+:root{
+  --azul:#1e3a5f; --azul2:#2c5282; --celeste:#4299e1; --rojo:#e53e3e; --verde:#38a169;
+  --naranja:#dd6b20; --gris:#718096; --fondo:#f0f4f8; --borde:#d7e0ea; --card:#ffffff;
+  --morado:#6b46c1; --tinta:#1a202c;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{font-family:'Segoe UI', system-ui, -apple-system, sans-serif; background:var(--fondo); color:var(--tinta); font-size:15px;}
+header{background:linear-gradient(135deg,var(--azul),var(--azul2)); color:#fff; padding:18px 26px; box-shadow:0 2px 8px rgba(0,0,0,.18);}
+header h1{font-size:1.35rem; font-weight:600;}
+header p{font-size:.85rem; opacity:.85; margin-top:3px;}
+.layout{display:grid; grid-template-columns:360px minmax(0,1fr) 320px; gap:16px; padding:16px; max-width:1600px; margin:0 auto; align-items:start;}
+.card{background:var(--card); border:1px solid var(--borde); border-radius:10px; padding:16px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.card h2{font-size:1rem; color:var(--azul); margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+.card h2 .num{background:var(--azul); color:#fff; border-radius:50%; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; font-size:.75rem; flex:none;}
+.card h3{font-size:.92rem; color:var(--azul2); margin:12px 0 6px;}
+textarea, input[type=text], input[type=number], select{width:100%; padding:8px 10px; border:1px solid var(--borde); border-radius:6px; font-family:inherit; font-size:.88rem; background:#fbfdff;}
+textarea{resize:vertical; min-height:90px;}
+textarea:focus, input:focus, select:focus{outline:2px solid var(--celeste); border-color:var(--celeste);}
+label{display:block; font-size:.78rem; font-weight:600; color:var(--azul2); margin:8px 0 3px;}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
+button{cursor:pointer; border:none; border-radius:7px; padding:9px 14px; font-family:inherit; font-size:.87rem; font-weight:600; transition:filter .15s;}
+button:hover{filter:brightness(1.08);}
+.btn-primario{background:var(--azul2); color:#fff; width:100%; margin-top:10px;}
+.btn-sec{background:#e2e8f0; color:var(--azul);}
+.btn-mini{background:#edf2f7; color:var(--azul2); font-size:.76rem; padding:5px 9px; border-radius:5px; margin:2px;}
+.btn-verde{background:var(--verde); color:#fff;}
+.fila-btn{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
+.aviso{background:#fffaf0; border-left:4px solid var(--naranja); padding:8px 10px; border-radius:0 6px 6px 0; font-size:.8rem; margin-top:8px;}
+.error-box{background:#fff5f5; border-left:4px solid var(--rojo); padding:8px 10px; border-radius:0 6px 6px 0; font-size:.8rem; margin-top:8px;}
+.paso{border:1px solid var(--borde); border-radius:8px; padding:12px 14px; margin-bottom:10px; background:#fcfdfe;}
+.paso h4{color:var(--azul); font-size:.9rem; margin-bottom:6px;}
+.paso p{font-size:.87rem; line-height:1.55; margin:4px 0;}
+.formula{background:#eef4fb; border:1px solid #cdddf0; border-radius:6px; padding:8px 12px; font-family:'Cambria Math', Georgia, serif; font-size:1rem; margin:6px 0; overflow-x:auto; white-space:nowrap;}
+.formula .frac{display:inline-block; vertical-align:middle; text-align:center; margin:0 4px;}
+.formula .frac .arriba{display:block; border-bottom:1.5px solid var(--tinta); padding:0 6px;}
+.formula .frac .abajo{display:block; padding:0 6px;}
+sub,sup{font-size:.72em;}
+.chip{display:inline-block; background:#ebf4ff; border:1px solid #b3d4f5; color:var(--azul2); border-radius:14px; padding:3px 12px; margin:3px 4px 3px 0; font-size:.85rem; font-weight:600; cursor:pointer; transition:all .15s;}
+.chip:hover{background:var(--celeste); color:#fff; transform:translateY(-1px); box-shadow:0 2px 6px rgba(66,153,225,.4);}
+.chip .icono{font-size:.72rem; margin-left:4px; opacity:.7;}
+.decision{border-radius:8px; padding:14px; margin:8px 0; font-size:.92rem; line-height:1.5;}
+.decision.rechaza{background:#fff5f5; border:2px solid var(--rojo);}
+.decision.norechaza{background:#f0fff4; border:2px solid var(--verde);}
+.decision strong{font-size:1rem;}
+.grafica-wrap{position:relative;}
+canvas{width:100%; height:auto; border:1px solid var(--borde); border-radius:8px; background:#fff; display:block;}
+#tooltipGrafica{position:absolute; pointer-events:none; background:rgba(26,32,44,.94); color:#fff; padding:8px 11px; border-radius:7px; font-size:.76rem; line-height:1.45; max-width:270px; display:none; z-index:50; box-shadow:0 4px 12px rgba(0,0,0,.3);}
+.leyenda{display:flex; gap:14px; flex-wrap:wrap; font-size:.75rem; margin-top:6px; color:var(--gris);}
+.leyenda span::before{content:''; display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:4px; vertical-align:-1px;}
+.leyenda .l-rech::before{background:rgba(229,62,62,.55);}
+.leyenda .l-norech::before{background:rgba(56,161,105,.25); border:1px solid #9ae6b4;}
+.leyenda .l-stat::before{background:var(--naranja);}
+.leyenda .l-p::before{background:rgba(66,153,225,.5);}
+.error-card{border:1px solid var(--borde); border-radius:8px; padding:10px 12px; font-size:.82rem; line-height:1.5; margin-top:8px;}
+.error-card.tipoI{border-left:5px solid var(--rojo); background:#fffafa;}
+.error-card.tipoII{border-left:5px solid var(--naranja); background:#fffdf5;}
+.error-card b{display:block; margin-bottom:3px;}
+table.comp{width:100%; border-collapse:collapse; font-size:.82rem; margin-top:8px;}
+table.comp th, table.comp td{border:1px solid var(--borde); padding:6px 8px; text-align:center;}
+table.comp th{background:#edf2f7; color:var(--azul);}
+.chat-panel{position:sticky; top:16px; display:flex; flex-direction:column; height:calc(100vh - 90px); min-height:480px;}
+.chat-mensajes{flex:1; overflow-y:auto; padding:8px 4px; display:flex; flex-direction:column; gap:10px;}
+.msg{max-width:92%; padding:9px 12px; border-radius:12px; font-size:.82rem; line-height:1.5; white-space:pre-wrap;}
+.msg.bot{background:#ebf4fb; border:1px solid #cfe3f5; align-self:flex-start; border-bottom-left-radius:3px;}
+.msg.user{background:var(--azul2); color:#fff; align-self:flex-end; border-bottom-right-radius:3px;}
+.chat-quick{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:8px 0;}
+.chat-quick button{font-size:.74rem; padding:7px 6px; background:#e6f0fa; color:var(--azul2); border:1px solid #c3d9f0;}
+.chat-input{display:flex; gap:6px; margin-top:6px;}
+.chat-input input{flex:1;}
+.chat-input button{background:var(--azul2); color:#fff; padding:8px 12px;}
+.sospecha-btns{display:flex; gap:6px; margin:8px 0;}
+.sospecha-btns button{flex:1; font-size:.78rem; padding:8px 4px;}
+#salidaConstructor{font-size:.83rem; line-height:1.55; background:#f7f9fc; border:1px dashed var(--borde); border-radius:6px; padding:9px 11px; margin-top:8px; display:none;}
+#modalFondo{position:fixed; inset:0; background:rgba(10,15,25,.55); display:none; align-items:center; justify-content:center; z-index:100; padding:18px;}
+#modalCaja{background:#fff; border-radius:12px; max-width:640px; width:100%; max-height:85vh; overflow-y:auto; padding:22px 24px; box-shadow:0 12px 40px rgba(0,0,0,.35);}
+#modalCaja h3{color:var(--azul); margin-bottom:10px; font-size:1.05rem;}
+#modalCaja h4{color:var(--azul2); font-size:.88rem; margin:14px 0 5px;}
+#modalCaja p{font-size:.87rem; line-height:1.6; margin:5px 0;}
+#modalCerrar{float:right; background:#edf2f7; color:var(--azul); border-radius:50%; width:30px; height:30px; padding:0; font-size:1rem;}
+.oculto{display:none !important;}
+@media(max-width:1150px){ .layout{grid-template-columns:1fr;} .chat-panel{height:auto; min-height:380px; position:static;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Simulador Interactivo de Pruebas de Hipótesis (una muestra)</h1>
+  <p>Medias (Z y t de Student) · Proporciones · Error tipo II (β) · Tamaño de muestra — pega tu problema y el simulador extrae los datos, resuelve en 5 pasos e interpreta el resultado.</p>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="card">
+      <h2><span class="num">1</span> Enunciado del problema</h2>
+      <textarea id="txtEnunciado" placeholder="Pega aquí el problema completo. Puedes incluir listas de datos crudos (ej: 9.7 9.4 10.1 9.8 …), el valor hipotético, n, α, σ o s, éxitos y fracasos para proporciones, etc."></textarea>
+      <button class="btn-primario" id="btnAnalizar">🔍 Analizar y autocompletar datos</button>
+      <div class="fila-btn">
+        <button class="btn-mini" data-ejemplo="1">Ej: datos crudos (t)</button>
+        <button class="btn-mini" data-ejemplo="2">Ej: media σ conocida (Z)</button>
+        <button class="btn-mini" data-ejemplo="3">Ej: proporción (Z)</button>
+        <button class="btn-mini" data-ejemplo="4">Ej: error tipo II (β)</button>
+        <button class="btn-mini" data-ejemplo="5">Ej: tamaño de muestra (n)</button>
+      </div>
+      <div id="avisosParser"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">0</span> Constructor de Hipótesis</h2>
+      <p style="font-size:.8rem; color:var(--gris);">¿Qué sospecha quieres comprobar? (Paso 0 — evita el error más común: plantear mal H₀/H₁).</p>
+      <div class="sospecha-btns">
+        <button class="btn-verde" data-sospecha="derecha">⬆ Subió / es mayor</button>
+        <button class="btn-verde" data-sospecha="izquierda">⬇ Bajó / es menor</button>
+        <button class="btn-sec" data-sospecha="dos">⇆ Es diferente</button>
+      </div>
+      <div id="salidaConstructor"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">2</span> Parámetros (editable)</h2>
+      <div class="grid2">
+        <div>
+          <label>Parámetro de interés</label>
+          <select id="selParametro">
+            <option value="media">Media (μ)</option>
+            <option value="proporcion">Proporción (p)</option>
+          </select>
+        </div>
+        <div>
+          <label>Tipo de prueba (H₁)</label>
+          <select id="selCola">
+            <option value="dos">Bilateral (≠)</option>
+            <option value="derecha">Cola derecha (&gt;)</option>
+            <option value="izquierda">Cola izquierda (&lt;)</option>
+          </select>
+        </div>
+      </div>
+      <div id="seccionMedia">
+        <div class="grid2">
+          <div>
+            <label>¿Se conoce σ poblacional?</label>
+            <select id="selSigmaConocida">
+              <option value="no">NO → usar t (o Z si n≥30)</option>
+              <option value="si">SÍ → usar Z</option>
+            </select>
+          </div>
+          <div>
+            <label>α (nivel de significancia)</label>
+            <input type="number" id="inAlpha" step="0.001" min="0.001" max="0.5" value="0.05">
+          </div>
+        </div>
+        <div class="grid3">
+          <div><label>μ₀ (valor nulo)</label><input type="number" id="inMu0" step="any"></div>
+          <div><label>x̄ (media muestral)</label><input type="number" id="inXbar" step="any"></div>
+          <div><label>n (tamaño)</label><input type="number" id="inN" step="1" min="1"></div>
+        </div>
+        <div class="grid2">
+          <div><label>σ poblacional (si se conoce)</label><input type="number" id="inSigma" step="any"></div>
+          <div><label>s muestral (si no se conoce σ)</label><input type="number" id="inS" step="any"></div>
+        </div>
+        <label>📋 Datos de la muestra (observaciones individuales — al escribir aquí se recalculan n, x̄ y s al instante)</label>
+        <textarea id="inDatosCrudos" style="min-height:56px; font-family:monospace;" placeholder="Ej: 9.7 9.4 10.1 9.8 10.3 …"></textarea>
+        <div class="grid2">
+          <div><label>N población finita (opcional)</label><input type="number" id="inNpop" step="1" min="0"></div>
+          <div><label>μ₁ valor alternativo (para β, opcional)</label><input type="number" id="inMu1" step="any"></div>
+        </div>
+      </div>
+      <div id="seccionProporcion" class="oculto">
+        <div class="grid3">
+          <div><label>p₀ (hipótesis nula)</label><input type="number" id="inP0" step="any" min="0" max="1"></div>
+          <div><label>x = éxitos</label><input type="number" id="inExitos" step="1" min="0"></div>
+          <div><label>n muestra</label><input type="number" id="inNProp" step="1" min="1"></div>
+        </div>
+        <div class="grid2">
+          <div><label>p̂ (proporción muestral, opcional)</label><input type="number" id="inPhat" step="any" min="0" max="1"></div>
+          <div><label>α</label><input type="number" id="inAlphaProp" step="0.001" value="0.05" min="0.001" max="0.5"></div>
+        </div>
+      </div>
+      <div id="seccionAvanzada" class="oculto">
+        <h3>Modo avanzado</h3>
+        <label>Cálculo a realizar</label>
+        <select id="selAvanzado">
+          <option value="beta">Probabilidad de error tipo II (β) y potencia</option>
+          <option value="tamano">Tamaño de muestra necesario (n)</option>
+        </select>
+        <div class="grid2">
+          <div><label>β objetivo (para calcular n)</label><input type="number" id="inBetaObj" step="0.01" min="0.001" max="0.5" placeholder="ej: 0.10"></div>
+          <div><label>μ₁ (media alternativa real)</label><input type="number" id="inMu1Av" step="any"></div>
+        </div>
+        <div class="grid2">
+          <div><label>p₁ (proporción alternativa, opcional)</label><input type="number" id="inP1" step="any" min="0" max="1"></div>
+          <div><label>n actual (para β)</label><input type="number" id="inNBeta" step="1" min="1"></div>
+        </div>
+      </div>
+      <button class="btn-primario" id="btnCalcular">🧮 Resolver prueba (5 pasos)</button>
+      <button class="btn-sec" id="btnLimpiar" style="width:100%; margin-top:6px;">🗑 Limpiar todo</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="card" id="cardResultados">
+      <h2>📈 Solución paso a paso</h2>
+      <div id="resultados">
+        <p style="color:var(--gris); font-size:.87rem;">Pega tu enunciado y pulsa <b>Analizar y autocompletar datos</b>, revisa los campos y luego pulsa <b>Resolver</b>. El simulador detecta automáticamente: μ₀, x̄, σ/s, n, α, p₀, p̂, dirección de H₁ y el tipo de distribución (Z o t).</p>
+      </div>
+    </div>
+
+    <div class="card oculto" id="cardGrafica">
+      <h2>📉 Distribución bajo H₀ (gráfica interactiva)</h2>
+      <p style="font-size:.78rem; color:var(--gris); margin-bottom:6px;">Pasa el cursor sobre las zonas roja (rechazo), verde (no rechazo), la línea naranja (estadístico) y la cola azul (valor p) para ver su explicación.</p>
+      <div class="grafica-wrap">
+        <canvas id="grafica" width="860" height="330"></canvas>
+        <div id="tooltipGrafica"></div>
+      </div>
+      <div class="leyenda">
+        <span class="l-rech">Región de rechazo (α)</span>
+        <span class="l-norech">No rechazo (1−α)</span>
+        <span class="l-stat">Estadístico observado</span>
+        <span class="l-p">Valor p</span>
+      </div>
+    </div>
+
+    <div class="card oculto" id="cardErrores">
+      <h2>⚠️ ¿Qué pasa si nos equivocamos?</h2>
+      <p style="font-size:.8rem; color:var(--gris); margin-bottom:4px;">Toda decisión estadística conlleva dos riesgos opuestos. Aquí se traducen a consecuencias prácticas del caso analizado.</p>
+      <div class="error-card tipoI"><b>🔴 Error Tipo I (α = <span id="errAlpha">0.05</span>) — Falsa alarma</b><span id="txtTipoI"></span></div>
+      <div class="error-card tipoII"><b>🟠 Error Tipo II (β) — Problema oculto</b><span id="txtTipoII"></span></div>
+      <div id="zonaBetaRapida" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card oculto" id="cardComparador">
+      <h2>⚖️ Comparador "Antes vs. Después" (efecto del tamaño de muestra)</h2>
+      <p style="font-size:.8rem; color:var(--gris);">Guarda el resultado actual y compáralo con un segundo escenario (por ejemplo, aumentar n manteniendo la misma media) para ver cómo la campana se angosta y el resultado se vuelve significativo.</p>
+      <button class="btn-sec" id="btnGuardarA">💾 Guardar resultado actual como Escenario A</button>
+      <div id="zonaCompB" class="oculto" style="margin-top:10px;">
+        <div class="grid3">
+          <div><label id="lblN2">n del Escenario B</label><input type="number" id="inN2" step="1" min="1"></div>
+          <div><label id="lblX2">x̄ del Escenario B</label><input type="number" id="inX2" step="any"></div>
+          <div><label>α del Escenario B</label><input type="number" id="inAlpha2" step="0.001" value="0.05" min="0.001"></div>
+        </div>
+        <button class="btn-primario" id="btnComparar">📊 Comparar escenarios</button>
+        <div id="graficaCompWrap" class="grafica-wrap oculto" style="margin-top:10px;">
+          <canvas id="graficaComp" width="860" height="340"></canvas>
+        </div>
+        <div id="tablaComp"></div>
+        <div id="textoComp" style="font-size:.84rem; line-height:1.55; margin-top:8px;"></div>
+      </div>
+    </div>
+  </main>
+
+  <aside>
+    <div class="card chat-panel">
+      <h2>🤖 Asistente Estadístico</h2>
+      <div class="chat-mensajes" id="chatMensajes">
+        <div class="msg bot">¡Hola! 👋 Soy tu asistente estadístico. Conozco los datos del ejercicio que estás resolviendo. Pregúntame lo que quieras o usa los botones de abajo.</div>
+      </div>
+      <div class="chat-quick">
+        <button data-pregunta="cola">¿Por qué esa cola?</button>
+        <button data-pregunta="pvalor">¿Qué significa el p-valor?</button>
+        <button data-pregunta="negocios">Interpretación de negocios</button>
+        <button data-pregunta="error">Riesgo de error</button>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="chatTexto" placeholder="Escribe tu pregunta…">
+        <button id="btnChatEnviar">➤</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div id="modalFondo">
+  <div id="modalCaja">
+    <button id="modalCerrar">✕</button>
+    <div id="modalContenido"></div>
+  </div>
+</div>
+<script id="core">
+/* NUCLEO ESTADISTICO (funciones puras, sin DOM) */
+function erf(x){
+  const t = 1/(1+0.3275911*Math.abs(x));
+  const poly = t*(0.254829592 + t*(-0.284496736 + t*(1.421413741 + t*(-1.453152027 + t*1.061405429))));
+  const v = 1 - poly*Math.exp(-x*x);
+  return x>=0 ? v : -v;
+}
+function normCdf(z){ return 0.5*(1+erf(z/Math.SQRT2)); }
+function normPdf(z){ return Math.exp(-z*z/2)/Math.sqrt(2*Math.PI); }
+function normInv(p){
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pl=0.02425; let q,r;
+  if(p<pl){ q=Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if(p<=1-pl){ q=p-0.5; r=q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+  q=Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+function logGamma(x){
+  const g=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let y=x, tmp=x+5.5;
+  tmp -= (x+0.5)*Math.log(tmp);
+  let ser=1.000000000190015;
+  for(let j=0;j<6;j++){ ser += g[j]/++y; }
+  return -tmp + Math.log(2.5066282746310005*ser/x);
+}
+function betacf(a,b,x){
+  const MAXIT=200, EPS=3e-12, FPMIN=1e-300;
+  const qab=a+b, qap=a+1, qam=a-1;
+  let c=1, d=1-qab*x/qap;
+  if(Math.abs(d)<FPMIN) d=FPMIN;
+  d=1/d; let h=d;
+  for(let m=1;m<=MAXIT;m++){
+    const m2=2*m;
+    let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d; if(Math.abs(d)<FPMIN) d=FPMIN;
+    c=1+aa/c; if(Math.abs(c)<FPMIN) c=FPMIN;
+    d=1/d; h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d; if(Math.abs(d)<FPMIN) d=FPMIN;
+    c=1+aa/c; if(Math.abs(c)<FPMIN) c=FPMIN;
+    d=1/d; const del=d*c; h*=del;
+    if(Math.abs(del-1)<EPS) break;
+  }
+  return h;
+}
+function betainc(a,b,x){
+  if(x<=0) return 0; if(x>=1) return 1;
+  const bt=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  if(x<(a+1)/(a+b+2)) return bt*betacf(a,b,x)/a;
+  return 1-bt*betacf(b,a,1-x)/b;
+}
+function tCdf(t,df){
+  if(df<=0) return 0.5;
+  const x=df/(df+t*t), p=0.5*betainc(df/2,0.5,x);
+  return t>0 ? 1-p : p;
+}
+function tPdf(t,df){
+  return Math.exp(logGamma((df+1)/2)-logGamma(df/2))/Math.sqrt(df*Math.PI)*Math.pow(1+t*t/df,-(df+1)/2);
+}
+function tQuantile(p,df){
+  let lo=-30, hi=30;
+  for(let i=0;i<200;i++){ const mid=(lo+hi)/2; if(tCdf(mid,df)<p) lo=mid; else hi=mid; }
+  return (lo+hi)/2;
+}
+function r4(x){ return Math.round(x*10000)/10000; }
+function f4(x){ return (Math.round(x*10000)/10000).toFixed(4); }
+function mediasDeLista(vals){
+  const n=vals.length;
+  if(n===0) return null;
+  const xbar=vals.reduce(function(a,b){return a+b;},0)/n;
+  let s=null;
+  if(n>=2){
+    const sc=vals.reduce(function(a,b){return a+(b-xbar)*(b-xbar);},0)/(n-1);
+    s=Math.sqrt(sc);
+  }
+  return {n:n, xbar:xbar, s:s};
+}
+function factorCorreccion(n,N){
+  if(N && N>0 && n/N>0.05) return Math.sqrt((N-n)/(N-1));
+  return 1;
+}
+
+/* PARSER ROBUSTO */
+function quitarAcentos(s){ return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function parseNumTok(tok){
+  let t=tok.replace(/[$\s%]/g,'');
+  if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t=t.replace(/,/g,'');
+  else if(/^\d+,\d+$/.test(t)) t=t.replace(',','.');
+  else if(/^\d+,\d{3,}/.test(t)) t=t.replace(/,/g,'');
+  else t=t.replace(',','.');
+  const v=parseFloat(t);
+  return isNaN(v)?null:v;
+}
+function valorConAclaracion(texto, finMatch){
+  const resto=texto.slice(finMatch, finMatch+30);
+  const m=resto.match(/\(\s*([-+]?\d+(?:[.,]\d+)?)\s*[^)]*\)/);
+  if(m && m[1].indexOf('.')>=0){ const v=parseNumTok(m[1]); if(v!==null) return v; }
+  return null;
+}
+function extraerListas(texto){
+  const res=[];
+  const lineas=texto.split(/\n/);
+  for(const linea of lineas){
+    const nums=linea.match(/[-+]?\$?\d+(?:[.,]\d+)?/g);
+    const letras=(linea.replace(/[-+]?\$?\d+(?:[.,]\d+)?/g,'').match(/[a-zA-Z]/g)||[]).length;
+    if(nums && nums.length>=4 && letras<=6){
+      const vals=nums.map(parseNumTok).filter(function(v){return v!==null;});
+      if(vals.length>=4) res.push(vals);
+    }
+  }
+  if(res.length===0){
+    const re=/(?:^|[;:]\s*|\.\s|\bde:\s*)([-+]?\$?\d+(?:[.,]\d+)?)(?:\s*[,;]\s*|\s+)([-+]?\$?\d+(?:[.,]\d+)?)(?:\s*[,;]\s*|\s+)([-+]?\$?\d+(?:[.,]\d+)?)(?:\s*[,;]\s*|\s+)((?:[-+]?\$?\d+(?:[.,]\d+)?)(?:\s*[,;]\s*|\s*)+)/g;
+    let m;
+    while((m=re.exec(texto))!==null){
+      const seg=m[0];
+      const letras=(seg.replace(/[-+]?\$?\d+(?:[.,]\d+)?/g,'').match(/[a-zA-Z]/g)||[]).length;
+      if(letras<=2){
+        const vals=seg.match(/[-+]?\$?\d+(?:[.,]\d+)?/g).map(parseNumTok).filter(function(v){return v!==null;});
+        if(vals.length>=4){ res.push(vals); break; }
+      }
+    }
+  }
+  return res;
+}
+function escalaDesdeTexto(texto){
+  const t=quitarAcentos(texto);
+  if(/millones/.test(t)) return 1e6;
+  if(/en miles|miles de (dolares|pesos|euros|unidades)/.test(t)) return 1000;
+  return 1;
+}
+function buscarPrimerNumero(texto, regex){
+  const m=texto.match(regex);
+  if(!m || !m[1]) return null;
+  const v=parseNumTok(m[1].trim());
+  if(v===null) return null;
+  const aclarado=valorConAclaracion(texto, m.index+m[0].length);
+  return {valor:(aclarado!==null?aclarado:v), index:m.index};
+}
+function buscarDesviacion(texto){
+  const re=/desviacion\s+(?:estandar|tipica)(?:\s+[\w\u00f1]+){0,4}?\s*(?:es|de|=|:)?\s*(?:sigma\s*)?([-+]?\d[\d.,\s]*\d|[-+]?\d)/g;
+  let m;
+  while((m=re.exec(texto))!==null){
+    const v=parseNumTok(m[1]);
+    if(v===null || v<=0) continue;
+    const ctx=texto.slice(Math.max(0,m.index-90), m.index+m[0].length+60);
+    const aclarado=valorConAclaracion(texto, m.index+m[0].length);
+    const valor=(aclarado!==null?aclarado:v);
+    if(/poblacional|del proceso|de la poblacion|histori|de fabricacion|registros|de anos/.test(ctx)){
+      return {valor:valor, tipo:'sigma', explicito:true};
+    }
+    if(/muestral|de esta muestra|de la muestra|calculada|obtenida/.test(ctx)){
+      return {valor:valor, tipo:'s', explicito:true};
+    }
+    if(/se conoce|conocida/.test(ctx) && !/no se conoce|desconocid/.test(ctx)){
+      return {valor:valor, tipo:'sigma', explicito:true};
+    }
+    if(/desconocid|no se conoce|no conoc/.test(ctx)){
+      return {valor:valor, tipo:'s', explicito:true};
+    }
+    return {valor:valor, tipo:'s', explicito:false};
+  }
+  const m2=texto.match(/(?:\u03c3|sigma|desviacion estandar)\s*[=:]\s*([-+]?\$?\d[\d.,\s]*)/);
+  if(m2){ const v=parseNumTok(m2[1].trim()); if(v!==null&&v>0) return {valor:v, tipo:'sigma', explicito:true}; }
+  return null;
+}
+function detectarCola(texto){
+  const t=quitarAcentos(texto);
+  const mH1=t.match(/h\s*1?\s*:\s*(?:mu|media|p|proporcion)?\s*([<>≠=])/);
+  if(mH1){
+    if(mH1[1]==='>') return {cola:'derecha', razon:'El propio enunciado plantea H₁ con el símbolo ">".'};
+    if(mH1[1]==='<') return {cola:'izquierda', razon:'El propio enunciado plantea H₁ con el símbolo "<".'};
+    if(mH1[1]==='≠') return {cola:'dos', razon:'El propio enunciado plantea H₁ con el símbolo "≠".'};
+  }
+  const mExp=t.match(/cola\s+(derecha|izquierda|superior|inferior)/);
+  if(mExp){ const c=(mExp[1]==='derecha'||mExp[1]==='superior')?'derecha':'izquierda'; return {cola:c, razon:'El enunciado declara explicitamente una prueba de cola '+mExp[1]+'.'}; }
+  if(/\bbilateral\b|dos colas/.test(t)) return {cola:'dos', razon:'El enunciado declara explicitamente una prueba bilateral (\u2260).'};
+  const mUni=t.match(/unilateral[\s\w]{0,20}?(derecha|izquierda)/);
+  if(mUni) return {cola:mUni[1], razon:'El enunciado declara una prueba unilateral de cola '+mUni[1]+'.'};
+  const pregunta=t.slice(Math.max(0,t.length-260));
+  const kwDer='superior|mayor|mas que|aumento|subio|crecio|en exceso|excede|por encima|se elevo|incremento|incrementado';
+  const kwIzq='inferior|menor|menos que|disminuyo|redujo|reduccion|se redujo|descenso|por debajo';
+  const kwDos='diferente|difiere|no es igual|discrepa|contradice|es incorrecta|incorrecto|cambio|ha cambiado|existe diferencia|distinto|justo|equilibrada|razonable concluir que no';
+  function contar(txt,kw){ return (txt.match(new RegExp(kw,'g'))||[]).length; }
+  function elegir(dd,ii,bb,ambito){
+    if(bb>0&&bb>=dd&&bb>=ii) return {cola:'dos', razon:ambito+' habla de "diferente / cambió / es incorrecta", lo que implica una prueba bilateral (≠).'};
+    if(dd>ii&&dd>0) return {cola:'derecha', razon:ambito+' usa palabras como "mayor / superior / aumentó", lo que implica una cola derecha (>).'};
+    if(ii>dd&&ii>0) return {cola:'izquierda', razon:ambito+' usa palabras como "menor / inferior / disminuyó", lo que implica una cola izquierda (<).'};
+    return null;
+  }
+  let r=elegir(contar(pregunta,kwDer),contar(pregunta,kwIzq),contar(pregunta,kwDos),'La pregunta');
+  if(!r) r=elegir(contar(t,kwDer),contar(t,kwIzq),contar(t,kwDos),'El enunciado');
+  if(r) return r;
+  return {cola:'dos', razon:'No se detectaron palabras de dirección; por defecto se usa una prueba bilateral (≠), la más conservadora.'};
+}
+function detectarDominio(texto){
+  const t=quitarAcentos(texto);
+  if(/maquina|produccion|fabrica|lote|pieza|defectuoso|empaque|llenado|linea de produccion|proceso/.test(t)) return 'produccion';
+  if(/inversion|financ|ventas|credito|cliente|pesos|dolares|euros|dinero|ingreso|gasto|presupuesto|factura|deposito|banco/.test(t)) return 'finanzas';
+  if(/paciente|salud|medic|hospital|dosis|presion|tratamiento|diagnostico|laboratorio|pastilla|disolucion/.test(t)) return 'salud';
+  if(/servicio|espera|atencion|tiempo de respuesta|soporte|entrega|domicilio/.test(t)) return 'servicio';
+  if(/estudiante|examen|nota|calificacion|universidad|colegio|alumno/.test(t)) return 'educacion';
+  if(/moneda|dado|lanza|azar|juego/.test(t)) return 'juego';
+  return 'general';
+}
+function detectarModo(texto){
+  const t=quitarAcentos(texto);
+  if(/tamano de muestra\s*(necesario|requerido|minimo)|tamano muestral (necesario|requerido|minimo)|cuantos (articulos|clientes|elementos|observaciones|personas|unidades).*(necesita|muestra|seleccionar)|que tan grande debe ser la muestra|cual deberia ser el tamano/.test(t)) return {modo:'tamano'};
+  if(/no detectar|error tipo ii|probabilidad de no|probabilidad beta|valor de beta|potencia de la prueba|curva operativa/.test(t)) return {modo:'beta'};
+  return null;
+}
+function parseProblema(texto){
+  const t0=texto.replace(/\u00a0/g,' ');
+  const t=quitarAcentos(t0);
+  const avisos=[];
+  const out={parametro:null, cola:null, razonCola:null, sigmaConocida:null, mu0:null, xbar:null, sigma:null, s:null, n:null, alpha:null, datosCrudos:null, p0:null, phat:null, exitos:null, N:null, mu1:null, betaObj:null, modoAvanzado:null, escala:1, dominio:detectarDominio(t0)};
+
+  const det=detectarModo(t0);
+  if(det){ out.modoAvanzado=det.modo; }
+
+  let mA=t.match(/(?:nivel de significancia|significancia|significacion|alfa|alpha|α)\s*(?:del|de|de un|:|=|es)?\s*(\d+(?:[.,]\d+)?)\s*(%?)/);
+  if(!mA) mA=t.match(/\bal\s+(\d+(?:[.,]\d+)?)\s*%/);
+  if(mA){
+    let val=parseNumTok(mA[1]);
+    if(mA[2]==='%' || mA[0].indexOf('%')>=0 || val>1) val=val/100;
+    if(val>0 && val<0.5) out.alpha=val;
+  }
+
+  const listas=extraerListas(t0);
+  if(listas.length>0){
+    let vals=listas[0];
+    let esc=escalaDesdeTexto(t0);
+    const idxLista=t0.indexOf(String(vals[0]).substring(0,3));
+    if(idxLista>0){
+      const ctx=t0.slice(Math.max(0,idxLista-120), idxLista);
+      if(/en miles|miles de/.test(quitarAcentos(ctx))) esc=1000;
+    }
+    vals=vals.map(function(v){return v*esc;});
+    out.datosCrudos=vals;
+    const est=mediasDeLista(vals);
+    out.n=est.n; out.xbar=r4(est.xbar);
+    if(est.s!==null) out.s=r4(est.s);
+    out.escala=esc;
+    if(esc!==1) avisos.push('Se detectó que los datos están en una escala reducida (miles/millones): fueron multiplicados ×'+esc+' para compararlos con μ₀ en unidades completas.');
+  }
+
+  if(out.n===null){
+    let m=t.match(/muestra(?:\s+aleatoria)?\s*(?:de|con)?\s*(?:tamano\s+)?(?:n\s*=\s*)?([\d.,]+)/);
+    if(!m) m=t.match(/\bn\s*=\s*(\d+)/);
+    if(!m) m=t.match(/(?:se seleccionaron?|se encuestaron?|se observaron?|se tomaron?|se analizaron?|encuest(?:aron|o) a)\s+([\d.,]+)/);
+    if(m){ const v=parseNumTok(m[1]); if(v!==null && v>=2 && Number.isInteger(v)) out.n=v; }
+  }
+
+  if(out.xbar===null){
+    const patX=[
+      /(?:media|promedio)\s+(?:muestral|de la muestra|obtenid[oa]|resultante|registrad[oa]|calculad[oa]|real|efectiv[oa])[^.;]{0,40}?(?:es|de|fue|result[oó]|=|:)\s*(?:de\s*)?([-+]?\$?\d[\d.,\s]*)/,
+      /(?:result[oó]|se obtuvo|promedi[oó]|fue de|dio un promedio de)[^.;]{0,30}?\s*(?:de\s*)?([-+]?\$?\d[\d.,\s]*)/,
+      /x(?:bar)?\s*[=:]\s*([-+]?\d+(?:[.,]\d+)?)/
+    ];
+    for(const p of patX){
+      const r=buscarPrimerNumero(t0,p);
+      if(r && r.valor!==null){ out.xbar=r.valor; break; }
+    }
+  }
+
+  const patMu0=[
+    /(?:dise[nñ]ad[oa]|disenad[oa]|calibrad[oa]|regulad[oa]|estandarizad[oa]|ajustad[oa]|ajusta)\s*(?:para\s*)?[^.;]{0,60}?([-+]?\$?\d[\d.,\s]*)/,
+    /(?:afirma|dice|asegura|sostiene|establece|indica|declara)[^.;]{0,90}?(?:media|promedio|llenado|peso|duracion|volumen)[^.;]{0,50}?(?:es|de|sea|debe ser|=|:)\s*(?:de\s*)?([-+]?\$?\d[\d.,\s]*)/,
+    /(?:estandar|especificacion|especificado|norma|contrato|referencia|historico|historica|nominal)[^.;]{0,50}?(?:es|de|=|:)\s*(?:de\s*)?([-+]?\$?\d[\d.,\s]*)/,
+    /(?:media|promedio)\s*(?:poblacional|historica|de disen[~]?o|de proceso|nominal|esperada|de referencia|estandar|declarada|del fabricante|teorica)?[^.;]{0,40}?(?:es|de|=|:)\s*(?:de\s*)?([-+]?\$?\d[\d.,\s]*)/
+  ];
+  for(const p of patMu0){
+    const r=buscarPrimerNumero(t0,p);
+    if(r && r.valor!==null && r.valor!==0){
+      if(out.alpha!==null && Math.abs(r.valor-out.alpha)<1e-12) continue;
+      if(/desviaci/i.test(t0.slice(Math.max(0,r.index-30), r.index+4))) continue;
+      if(out.xbar!==null && Math.abs(r.valor-out.xbar)<1e-9 && /obtuvo|result[oó]|promedio de|fue de|registrad/i.test(t0.slice(Math.max(0,r.index-60), r.index+10))) continue;
+      out.mu0=r.valor; break;
+    }
+  }
+
+  const dsv=buscarDesviacion(t);
+  if(dsv){
+    if(dsv.tipo==='sigma'){ out.sigma=dsv.valor; out.sigmaConocida=true; }
+    else {
+      out.s=dsv.valor; out.sigmaConocida=false;
+      if(!dsv.explicito && out.datosCrudos===null){
+        avisos.push('No se aclaró si la desviación estándar ('+dsv.valor+') es poblacional o muestral. Se asumió MUESTRAL (s) → distribución t con gl = n−1. Si en realidad es σ del proceso, marca "Se conoce σ poblacional = SÍ" para usar Z.');
+      }
+    }
+  }
+
+  const mN=t.match(/poblacion\s*(?:total|finita|de|es|tiene|con)\s*(?:de\s*)?([\d.,]+)/) || t.match(/\bN\s*=\s*(\d+)/);
+  if(mN){ const v=parseNumTok(mN[1]); if(v!==null && v>100) out.N=v; }
+
+  let mConteo=t.match(/(\d+)\s*(?:de|entre|fueron de)\s*(\d+)\s*(?:clientes|articulos|piezas|productos|estudiantes|personas|votantes|lanzamientos|usuarios|pacientes|unidades|animales|intentos)/);
+  const mC2=t.match(/(\d{2,})\s*(?:votantes|clientes|personas|usuarios|articulos|piezas|productos|estudiantes|pacientes|unidades|lanzamientos|trabajadores|animales|componentes|transacciones|visitas|tel[ée]fonos)[^.;:]{0,60}?(\d+)\s*(?:dijeron|respondieron|afirmaron|prefirieron|apoyan|apoyaron|votaron|presentaban|presentan|resultaron|mostraron|fueron|son)/);
+  const veces=[]; let mv; const reVeces=/(\d+)\s+veces/g;
+  while((mv=reVeces.exec(t))!==null){ veces.push({v:parseInt(mv[1]), i:mv.index}); }
+  let mVeces=null, vecesComplementarias=false;
+  if(veces.length>=2){
+    const entre=t.slice(veces[0].i, veces[1].i);
+    vecesComplementarias=/frente a|contra|mientras que|de las cuales|de ellas/.test(entre);
+    mVeces=[veces[0].v, veces[1].v];
+  }
+  const mPhatR=/(\d+(?:[.,]\d+)?)\s*%\s*(?:de\s+(?:los|las|el|la)\s+)?([\d.,]+)?\s*(?:clientes|articulos|piezas|productos|estudiantes|personas|usuarios|lanzamientos|pacientes)?/g;
+  let mPhat=null, mph;
+  while((mph=mPhatR.exec(t))!==null){
+    const antes=t.slice(Math.max(0,mph.index-40), mph.index);
+    if(/significanci|nivel|alfa|alpha/.test(antes)) continue;
+    mPhat=mph; break;
+  }
+  const esProporcion=/proporcion|porcentaje|moneda|dado|justa|equilibrada|defectuos|exitos|fracasos|encuest|prefieren|prefirieron|vot/.test(t);
+  const mP0=t.match(/(?:afirma|dice|asegura|establece|sospecha|cree|alega|garantiza|reclama|indica|porcentaje esperado|proporcion poblacional|proporcion hipotetica)[^.;]{0,90}?(\d+(?:[.,]\d+)?)\s*%/);
+  if(/moneda (?:justa|equilibrada|honrada)|dado (?:justo|equilibrado)/.test(t)) out.p0=0.5;
+  if(out.p0===null && /\bmitad\b/.test(t) && esProporcion) out.p0=0.5;
+  if(out.p0===null && mP0){ let v=parseNumTok(mP0[1]); if(v!==null){ if(v>1) v=v/100; out.p0=v; } }
+  if(out.p0===null && esProporcion){
+    const m2=t.match(/(?:proporcion|porcentaje)\s*(?:poblacional|de defectuosos|esperad[oa])?[^.;]{0,40}?(?:es|de|=|:)\s*(\d+(?:[.,]\d+)?)\s*%?/);
+    if(m2){ let v=parseNumTok(m2[1]); if(v!==null){ if(v>1) v=v/100; out.p0=v; } }
+  }
+  if(mConteo){ out.exitos=parseInt(mConteo[1]); out.n=parseInt(mConteo[2]); }
+  else if(mC2){ out.n=parseInt(mC2[1]); out.exitos=parseInt(mC2[2]); }
+  else if(mVeces){
+    const a=mVeces[0], b=mVeces[1];
+    if(vecesComplementarias){ out.exitos=a; out.n=a+b; }
+    else { out.n=a; out.exitos=b; }
+  }
+  if(mPhat && out.exitos===null){
+    let v=parseNumTok(mPhat[1]);
+    if(v!==null){
+      if(v>1) v=v/100;
+      if(out.p0===null || Math.abs(v-out.p0)>1e-9){
+        out.phat=v;
+        if(mPhat[2]){ const nn=parseNumTok(mPhat[2]); if(nn!==null && nn>=2 && Number.isInteger(nn)) out.n=nn; }
+      }
+    }
+  }
+  if(out.exitos!==null && out.n) out.phat=r4(out.exitos/out.n);
+
+  if(out.modoAvanzado===null){
+    if(out.p0!==null || out.exitos!==null || (out.phat!==null && out.mu0===null)){
+      out.parametro='proporcion';
+    } else if(/media|promedio|\bmu\b|llenado|peso|volumen|duracion|horas|anos|kilos|segundos|litros/.test(t) || out.mu0!==null || out.datosCrudos!==null){
+      out.parametro='media';
+    }
+  }
+
+  const mMu1=t.match(/(?:media real|realmente|en realidad|nueva media|si la media (?:real )?fuera|si realmente|cambio real|media verdadera|valor real|cuando la media|si la media fuera|media alternativa)[^.;]{0,50}?([\d.,]+)/) || t.match(/mu\s*1\s*=\s*([\d.,]+)/);
+  if(mMu1){ const v=parseNumTok(mMu1[1]); if(v!==null) out.mu1=v; }
+  const mBeta=t.match(/(?:β|beta)\s*(?:de|=|:)?\s*(0?\.\d+|1(?:\.0+)?)\s*%?/);
+  if(mBeta){ let bv=parseNumTok(mBeta[1]); if(bv!==null){ if(mBeta[0].indexOf('%')>=0) bv=bv/100; if(bv>0&&bv<1) out.betaObj=bv; } }
+  if(out.modoAvanzado==='tamano' && out.mu0===null && out.mu1===null){
+    const mD=t0.match(/cambio(?:\s+real)?\s+(?:de\s*)?\$?\s*([\d.,\s]*\d)/i);
+    if(mD){ const v=parseNumTok(mD[1].trim()); if(v!==null) out.delta=v; }
+  }
+
+  const dc=detectarCola(t0);
+  out.cola=dc.cola; out.razonCola=dc.razon;
+
+  if(out.alpha===null){ out.alpha=0.05; avisos.push('El enunciado no especifica nivel de significancia: se asignó α = 0.05 por defecto (puedes cambiarlo).'); }
+  return {resultado:out, avisos:avisos};
+}
+
+/* MOTOR DE RESOLUCION */
+function resolver(cfg){
+  if(cfg.modoAvanzado==='tamano') return resolverTamano(cfg);
+  if(cfg.modoAvanzado==='beta') return resolverBeta(cfg);
+  if(cfg.parametro==='proporcion') return resolverProporcion(cfg);
+  return resolverMedia(cfg);
+}
+function resolverMedia(cfg){
+  const cola=cfg.cola, alpha=cfg.alpha;
+  const n=cfg.n, mu0=cfg.mu0, xbar=cfg.xbar;
+  const usaZ = cfg.sigmaConocida===true;
+  const desv = usaZ ? cfg.sigma : (cfg.s!==null && cfg.s!==undefined ? cfg.s : cfg.sigma);
+  const fpc=factorCorreccion(n, cfg.N);
+  const se=(desv/Math.sqrt(n))*fpc;
+  const df=n-1;
+  let stat, dist, critL=null, critR=null, pval;
+  if(usaZ){
+    dist='Z'; stat=(xbar-mu0)/se;
+    if(cola==='dos'){ critL=-normInv(1-alpha/2); critR=normInv(1-alpha/2); pval=2*(1-normCdf(Math.abs(stat))); }
+    else if(cola==='derecha'){ critR=normInv(1-alpha); pval=1-normCdf(stat); }
+    else { critL=-normInv(1-alpha); pval=normCdf(stat); }
+  } else {
+    dist='t de Student'; stat=(xbar-mu0)/se;
+    if(cola==='dos'){ critL=-tQuantile(1-alpha/2,df); critR=tQuantile(1-alpha/2,df); pval=2*(1-tCdf(Math.abs(stat),df)); }
+    else if(cola==='derecha'){ critR=tQuantile(1-alpha,df); pval=1-tCdf(stat,df); }
+    else { critL=-tQuantile(1-alpha,df); pval=tCdf(stat,df); }
+  }
+  return {tipo:'media', dist:dist, df:(usaZ?null:df), stat:stat, se:se, fpc:fpc, critL:critL, critR:critR, pval:pval,
+    rechaza:(pval<alpha), usaZ:usaZ, cola:cola, alpha:alpha, mu0:mu0, xbar:xbar, n:n, desvUsada:desv};
+}
+function resolverProporcion(cfg){
+  const cola=cfg.cola, alpha=cfg.alpha;
+  const n=cfg.n, p0=cfg.p0;
+  const phat = (cfg.phat!==null && cfg.phat!==undefined) ? cfg.phat : (cfg.exitos!==null ? cfg.exitos/n : null);
+  const supuesto1=n*p0, supuesto2=n*(1-p0);
+  const valido=supuesto1>=5 && supuesto2>=5;
+  const se=Math.sqrt(p0*(1-p0)/n);
+  const stat=(phat-p0)/se;
+  let critL=null, critR=null, pval;
+  if(cola==='dos'){ critL=-normInv(1-alpha/2); critR=normInv(1-alpha/2); pval=2*(1-normCdf(Math.abs(stat))); }
+  else if(cola==='derecha'){ critR=normInv(1-alpha); pval=1-normCdf(stat); }
+  else { critL=-normInv(1-alpha); pval=normCdf(stat); }
+  return {tipo:'proporcion', dist:'Z', stat:stat, se:se, fpc:1, critL:critL, critR:critR, pval:pval, rechaza:(pval<alpha), usaZ:true,
+    cola:cola, alpha:alpha, p0:p0, phat:phat, exitos:cfg.exitos, n:n, supuesto1:supuesto1, supuesto2:supuesto2, valido:valido};
+}
+function resolverBeta(cfg){
+  const cola=cfg.cola, alpha=cfg.alpha;
+  const n=cfg.n, mu0=cfg.mu0, mu1=cfg.mu1, sigma=cfg.sigma;
+  const fpc=factorCorreccion(n,cfg.N);
+  const se=(sigma/Math.sqrt(n))*fpc;
+  let critL=null, critR=null, mu0cL=null, mu0cR=null, beta, zA;
+  if(cola==='dos'){ zA=normInv(1-alpha/2); mu0cL=mu0-zA*se; mu0cR=mu0+zA*se; }
+  else { zA=normInv(1-alpha); }
+  if(cola==='derecha'){ mu0cR=mu0+zA*se; beta=normCdf((mu0cR-mu1)/se); }
+  else if(cola==='izquierda'){ mu0cL=mu0-zA*se; beta=1-normCdf((mu0cL-mu1)/se); }
+  else { beta=normCdf((mu0cR-mu1)/se)-normCdf((mu0cL-mu1)/se); }
+  return {tipo:'beta', dist:'Z', cola:cola, alpha:alpha, mu0:mu0, mu1:mu1, sigma:sigma, n:n, se:se, fpc:fpc, zA:zA, critL:critL, critR:critR, mu0cL:mu0cL, mu0cR:mu0cR, beta:beta, potencia:1-beta};
+}
+function resolverTamano(cfg){
+  const cola=cfg.cola, alpha=cfg.alpha;
+  const mu0=cfg.mu0, mu1=cfg.mu1;
+  const zA = cola==='dos' ? normInv(1-alpha/2) : normInv(1-alpha);
+  const betaObj = (cfg.betaObj!==null && cfg.betaObj!==undefined) ? cfg.betaObj : 0.10;
+  const zB=normInv(1-betaObj);
+  if(cfg.parametro==='proporcion'){
+    const p0=(cfg.p0!==null&&cfg.p0!==undefined)?cfg.p0:0.5;
+    const p1=(cfg.p1!==null&&cfg.p1!==undefined)?cfg.p1:p0+0.05;
+    const nCalc=Math.pow((zA*Math.sqrt(p0*(1-p0))+zB*Math.sqrt(p1*(1-p1)))/Math.abs(p1-p0),2);
+    return {tipo:'tamano', dist:'Z', cola:cola, alpha:alpha, betaObj:betaObj, zA:zA, zB:zB, delta:Math.abs(p1-p0), nExacto:nCalc, n:Math.ceil(nCalc), variante:'proporcion', p0:p0, p1:p1};
+  }
+  const sigma=cfg.sigma;
+  const delta=(cfg.delta!==null&&cfg.delta!==undefined)?cfg.delta:Math.abs((mu1||0)-(mu0||0));
+  const nExacto=Math.pow((zA+zB)*sigma/delta,2);
+  return {tipo:'tamano', dist:'Z', cola:cola, alpha:alpha, betaObj:betaObj, zA:zA, zB:zB, delta:delta, sigma:sigma, nExacto:nExacto, n:Math.ceil(nExacto)};
+}
+
+/* Plantillas de ejemplos */
+const EJEMPLOS={
+  1:"Un laboratorio afirma que el tiempo promedio de disolución de una pastilla es de 20 segundos. Para verificarlo se tomaron 12 pastillas y se registraron los siguientes tiempos de disolución (en segundos):\n20.1 19.8 20.4 19.9 20.7 19.6 20.2 20.0 19.5 20.6 19.7 20.3\nCon un nivel de significancia del 5%, ¿existe evidencia de que la media es diferente de 20 segundos?",
+  2:"Una máquina de llenado está diseñada para llenar botellas con 500 ml de bebida. Se sabe que la desviación estándar del proceso es de 8 ml. En una muestra aleatoria de 36 botellas se obtuvo un volumen promedio de 503 ml. Con un nivel de significancia del 5%, ¿hay evidencia de que la máquina está llenando en exceso (más de lo debido)?",
+  3:"Un partido político afirma que el 60% de los votantes lo apoya. En una encuesta a 200 votantes, 108 dijeron apoyarlo. Con un nivel de significancia del 5%, ¿existen evidencias suficientes para contradecir la afirmación del partido?",
+  4:"Una máquina de envasado se ajusta para llenar cajas con 10.0 kg de cereal. Se sabe que la desviación estándar poblacional del proceso es de 0.2 kg. Con una muestra de 25 cajas y un nivel de significancia de 0.05, se aplica una prueba de cola derecha para detectar sobrellenado. Si en realidad la media del proceso fuera 10.1 kg, ¿cuál es la probabilidad de no detectar ese cambio (error tipo II, β) y cuál es la potencia de la prueba?",
+  5:"Un banco desea estimar el monto promedio de los depósitos. Se sabe que σ = $1 500. Si el gerente quiere detectar un cambio real de $300 en la media, con α = 0.05 en una prueba bilateral y una probabilidad β = 0.10 de no detectarlo, ¿cuál es el tamaño de muestra necesario?"
+};
+if(typeof module!=='undefined'&&module.exports){
+  module.exports={erf:erf,normCdf:normCdf,normPdf:normPdf,normInv:normInv,tCdf:tCdf,tPdf:tPdf,tQuantile:tQuantile,r4:r4,f4:f4,mediasDeLista:mediasDeLista,factorCorreccion:factorCorreccion,parseProblema:parseProblema,detectarCola:detectarCola,detectarDominio:detectarDominio,detectarModo:detectarModo,resolver:resolver,resolverMedia:resolverMedia,resolverProporcion:resolverProporcion,resolverBeta:resolverBeta,resolverTamano:resolverTamano,quitarAcentos:quitarAcentos,EJEMPLOS:EJEMPLOS};
+}
+</script>
+<script>
+/* CAPA DE INTERFAZ (DOM) */
+const $=function(id){ return document.getElementById(id); };
+let estadoActual=null, cfgActual=null, escenarioA=null, textoProblema='';
+function esc(s){ const d=document.createElement('div'); d.textContent=String(s); return d.innerHTML; }
+
+const DOMINIOS={
+  general:{sujeto:'el proceso', responsable:'el responsable del área', i:'Evalúa si la desviación observada es relevante para la operación antes de intervenir; si no hay evidencia significativa, evita costos de ajustes innecesarios.'},
+  produccion:{sujeto:'la línea de producción', responsable:'el jefe de producción'},
+  finanzas:{sujeto:'la operación financiera', responsable:'la gerencia financiera'},
+  salud:{sujeto:'el protocolo clínico', responsable:'el equipo médico responsable'},
+  servicio:{sujeto:'el servicio', responsable:'el gerente de servicio'},
+  educacion:{sujeto:'el desempeño académico', responsable:'la dirección académica'},
+  juego:{sujeto:'el juego o experimento aleatorio', responsable:'el organizador'}
+};
+function dom(){ return DOMINIOS[(cfgActual&&cfgActual.dominio)]||DOMINIOS.general; }
+
+/* Parser → formulario */
+$('btnAnalizar').addEventListener('click', ()=>{
+  const txt=$('txtEnunciado').value.trim();
+  if(!txt){ $('avisosParser').innerHTML='<div class="aviso">⚠️ Escribe o pega primero el enunciado del problema.</div>'; return; }
+  textoProblema=txt;
+  const pr=parseProblema(txt);
+  const p=pr.resultado, avisos=pr.avisos;
+  $('avisosParser').innerHTML=avisos.map(function(a){return '<div class="aviso">💡 '+esc(a)+'</div>';}).join('');
+  if(p.modoAvanzado){
+    $('selParametro').value='media';
+    $('seccionAvanzada').classList.remove('oculto'); $('selAvanzado').value=p.modoAvanzado;
+    $('seccionMedia').classList.add('oculto'); $('seccionProporcion').classList.add('oculto');
+    if(p.mu0!==null) $('inMu0').value=p.mu0;
+    if(p.sigma!==null) $('inSigma').value=p.sigma;
+    if(p.n) $('inN').value=p.n;
+    if(p.mu1!==null) $('inMu1Av').value=p.mu1;
+    if(p.betaObj!==null) $('inBetaObj').value=p.betaObj;
+    $('inAlpha').value=p.alpha;
+  } else if(p.parametro==='proporcion'){
+    $('selParametro').value='proporcion';
+    $('seccionProporcion').classList.remove('oculto');
+    $('seccionMedia').classList.add('oculto'); $('seccionAvanzada').classList.add('oculto');
+    if(p.p0!==null) $('inP0').value=p.p0;
+    if(p.exitos!==null) $('inExitos').value=p.exitos;
+    if(p.n) $('inNProp').value=p.n;
+    if(p.phat!==null) $('inPhat').value=p.phat;
+    $('inAlphaProp').value=p.alpha;
+  } else {
+    $('selParametro').value='media';
+    $('seccionMedia').classList.remove('oculto');
+    $('seccionProporcion').classList.add('oculto'); $('seccionAvanzada').classList.add('oculto');
+    if(p.mu0!==null) $('inMu0').value=p.mu0;
+    if(p.xbar!==null) $('inXbar').value=p.xbar;
+    if(p.n) $('inN').value=p.n;
+    if(p.sigma!==null){ $('inSigma').value=p.sigma; $('selSigmaConocida').value='si'; }
+    else if(p.s!==null){ $('inS').value=p.s; $('selSigmaConocida').value='no'; }
+    if(p.datosCrudos) $('inDatosCrudos').value=p.datosCrudos.join(' ');
+    if(p.N) $('inNpop').value=p.N;
+    if(p.mu1!==null) $('inMu1').value=p.mu1;
+    $('inAlpha').value=p.alpha;
+  }
+  $('selCola').value=p.cola;
+  chatBot('✅ Analicé tu enunciado. Detecté: parámetro = '+(p.parametro||'por confirmar')+', tipo de prueba = '+(p.cola==='dos'?'bilateral (≠)':p.cola==='derecha'?'cola derecha (>)':'cola izquierda (<)')+', α = '+p.alpha+'. '+(p.razonCola||'')+' Revisa los campos autocompletados y pulsa <b>Resolver</b>.');
+  $('salidaConstructor').style.display='block';
+  $('salidaConstructor').innerHTML='<b>H₀ (redactada):</b> el parámetro es igual al valor de referencia.<br><b>H₁ (redactada):</b> '+resumenCola(p.cola)+'<br><i>'+esc(p.razonCola||'')+'</i>';
+});
+function resumenCola(cola){
+  return cola==='dos'?'el parámetro es diferente del valor de referencia (≠).':(cola==='derecha'?'el parámetro es mayor que el valor de referencia (>).':'el parámetro es menor que el valor de referencia (<).');
+}
+
+/* Datos crudos: recalculo en vivo */
+$('inDatosCrudos').addEventListener('input', ()=>{
+  const vals=($('inDatosCrudos').value.match(/[-+]?\d+(?:[.,]\d+)?/g)||[]).map(parseNumTok).filter(function(v){return v!==null;});
+  if(vals.length>=2){
+    const est=mediasDeLista(vals);
+    $('inN').value=est.n;
+    $('inXbar').value=r4(est.xbar);
+    if(est.s!==null) $('inS').value=r4(est.s);
+    if(!$('inMu0').value && !$('inSigma').value) $('selSigmaConocida').value='no';
+  }
+});
+
+/* Constructor de Hipotesis (Paso 0) */
+document.querySelectorAll('[data-sospecha]').forEach(function(b){
+  b.addEventListener('click', ()=>{
+    const s=b.dataset.sospecha;
+    $('selCola').value=s;
+    const red={
+      derecha:{h1:'H₁: el parámetro es MAYOR que el valor de referencia (μ > μ₀)', r:'Elegí cola derecha porque tu sospecha es de AUMENTO: solo la cola superior de la distribución puede recoger evidencia a favor de "es mayor".'},
+      izquierda:{h1:'H₁: el parámetro es MENOR que el valor de referencia (μ < μ₀)', r:'Elegí cola izquierda porque tu sospecha es de DISMINUCIÓN: solo la cola inferior puede recoger evidencia a favor de "es menor".'},
+      dos:{h1:'H₁: el parámetro es DIFERENTE del valor de referencia (μ ≠ μ₀)', r:'Elegí prueba bilateral porque tu sospecha es de CAMBIO en cualquier dirección: la evidencia puede aparecer en cualquiera de las dos colas.'}
+    }[s];
+    $('salidaConstructor').style.display='block';
+    $('salidaConstructor').innerHTML='<b>H₀:</b> el parámetro es igual al valor de referencia (μ = μ₀).<br><b>'+red.h1+'</b><br><i>'+red.r+'</i>';
+    chatBot('🧭 Constructor de Hipótesis: planteé tus hipótesis.\nH₀: el parámetro es igual al valor de referencia (μ = μ₀).\n'+red.h1+'\n'+red.r);
+  });
+});
+
+/* Ejemplos */
+document.querySelectorAll('[data-ejemplo]').forEach(function(b){
+  b.addEventListener('click', function(){ $('txtEnunciado').value=EJEMPLOS[b.dataset.ejemplo]; $('btnAnalizar').click(); });
+});
+
+/* Visibilidad de secciones */
+$('selParametro').addEventListener('change', ()=>{
+  const esProp=$('selParametro').value==='proporcion';
+  $('seccionProporcion').classList.toggle('oculto', !esProp);
+  $('seccionMedia').classList.toggle('oculto', esProp);
+  if(!esProp) $('seccionAvanzada').classList.add('oculto');
+});
+
+/* Calcular */
+$('btnCalcular').addEventListener('click', ()=>{
+  const errs=[];
+  const modoAv=$('seccionAvanzada').classList.contains('oculto')?null:$('selAvanzado').value;
+  let cfg={modoAvanzado:modoAv, cola:$('selCola').value, dominio:textoProblema?detectarDominio(textoProblema):'general', razonCola:''};
+  const getNum=function(id){ const v=$(id).value; if(v==='')return null; const x=parseFloat(v); return isNaN(x)?null:x; };
+  if(modoAv){
+    cfg.parametro='media';
+    cfg.alpha=getNum('inAlpha')||0.05;
+    cfg.mu0=getNum('inMu0'); cfg.sigma=getNum('inSigma'); cfg.n=getNum('inN');
+    cfg.mu1=getNum('inMu1Av')!==null?getNum('inMu1Av'):getNum('inMu1');
+    cfg.betaObj=getNum('inBetaObj'); cfg.p1=getNum('inP1'); cfg.p0=getNum('inP0');
+    cfg.N=getNum('inNpop'); cfg.sigmaConocida=true;
+    if(modoAv==='beta'){ if(cfg.mu0===null)errs.push('Falta μ₀.'); if(cfg.mu1==null)errs.push('Para β necesitas el valor alternativo μ₁ (media real sospechada).'); if(cfg.sigma==null)errs.push('Falta σ (para β se requiere σ conocida).'); if(!cfg.n)errs.push('Falta n.'); }
+    if(modoAv==='tamano'){ if(cfg.mu0===null||cfg.mu1==null)errs.push('Faltan μ₀ y/o μ₁ (el cambio a detectar).'); if(cfg.sigma==null)errs.push('Falta σ.'); }
+  } else if($('selParametro').value==='proporcion'){
+    cfg.parametro='proporcion';
+    cfg.alpha=getNum('inAlphaProp')||0.05;
+    cfg.p0=getNum('inP0'); cfg.exitos=getNum('inExitos'); cfg.n=getNum('inNProp');
+    cfg.phat=getNum('inPhat');
+    if(cfg.p0===null)errs.push('Falta p₀ (proporción hipotética).');
+    if(cfg.phat===null && cfg.exitos===null)errs.push('Falta p̂ o el número de éxitos x.');
+    if(!cfg.n)errs.push('Falta n.');
+  } else {
+    cfg.parametro='media';
+    cfg.alpha=getNum('inAlpha')||0.05;
+    cfg.sigmaConocida=$('selSigmaConocida').value==='si';
+    cfg.mu0=getNum('inMu0'); cfg.xbar=getNum('inXbar'); cfg.n=getNum('inN');
+    cfg.sigma=getNum('inSigma'); cfg.s=getNum('inS'); cfg.N=getNum('inNpop'); cfg.mu1=getNum('inMu1');
+    if(cfg.mu0===null)errs.push('Falta μ₀ (valor nulo).');
+    if(cfg.xbar===null)errs.push('Falta x̄ (media muestral).');
+    if(!cfg.n)errs.push('Falta n.');
+    if(cfg.sigmaConocida && cfg.sigma===null)errs.push('Indicaste σ conocida pero no escribiste su valor.');
+    if(!cfg.sigmaConocida && cfg.s===null && cfg.sigma===null)errs.push('Falta s (o activa σ conocida con su valor).');
+  }
+  if(errs.length){ $('resultados').innerHTML='<div class="error-box">🚫 '+errs.map(esc).join('<br>')+'</div>'; return; }
+  cfgActual=cfg;
+  let sol;
+  try{ sol=resolver(cfg); }
+  catch(e){ $('resultados').innerHTML='<div class="error-box">🚫 Error de cálculo: '+esc(e.message)+'</div>'; return; }
+  if(textoProblema){ cfg.razonCola=detectarCola(textoProblema).razon; }
+  estadoActual=sol;
+  renderizar(sol, cfg);
+});
+
+$('btnLimpiar').addEventListener('click', ()=>{
+  ['txtEnunciado','inMu0','inXbar','inSigma','inS','inN','inDatosCrudos','inNpop','inMu1','inP0','inExitos','inNProp','inPhat','inMu1Av','inBetaObj','inP1','inN2','inX2'].forEach(function(id){$(id).value='';});
+  $('inAlpha').value='0.05'; $('inAlphaProp').value='0.05';
+  $('avisosParser').innerHTML='';
+  $('resultados').innerHTML='<p style="color:var(--gris); font-size:.87rem;">Listo para un nuevo problema. Pega tu enunciado y pulsa <b>Analizar</b>.</p>';
+  $('cardGrafica').classList.add('oculto'); $('cardErrores').classList.add('oculto'); $('cardComparador').classList.add('oculto');
+  $('salidaConstructor').style.display='none';
+  estadoActual=null; cfgActual=null; textoProblema=''; escenarioA=null;
+});
+
+/* Render de la solucion */
+function renderizar(sol, cfg){
+  const esPropGlobal=sol.tipo==='proporcion';
+  const par=esPropGlobal?'p':'μ', par0=esPropGlobal?'p₀':'μ₀';
+  const colaTxt=cfg.cola==='dos'?'Bilateral (≠)':(cfg.cola==='derecha'?'Cola derecha (>)':'Cola izquierda (<)');
+  let html='';
+
+  if(sol.tipo==='tamano'){
+    const esProp=sol.variante==='proporcion';
+    html+='<div class="paso"><h4>🎯 Objetivo</h4><p>Calcular el <b>tamaño de muestra (n)</b> necesario para detectar un cambio real de Δ = '+f4(sol.delta)+(esProp?' en la proporción':' en la media')+', con α = '+f4(sol.alpha)+' ('+colaTxt+') y riesgo β = '+f4(sol.betaObj)+' de no detectarlo.</p></div>';
+    html+='<div class="paso"><h4>Paso 1 · Hipótesis</h4><p>H₀: '+par+' = '+par0+' &nbsp;|&nbsp; H₁: '+par+' '+(cfg.cola==='dos'?'≠':cfg.cola==='derecha'?'>':'<')+' '+par0+'</p></div>';
+    html+='<div class="paso"><h4>Paso 2 · Riesgos fijados</h4><p><span class="chip" data-chip="alpha">α = '+f4(sol.alpha)+' <span class="icono">🔍</span></span> (falsa alarma) · β = '+f4(sol.betaObj)+' (no detectar el cambio) · Potencia deseada = '+f4(1-sol.betaObj)+'.</p></div>';
+    html+='<div class="paso"><h4>Paso 3 · Fórmula del tamaño de muestra</h4>';
+    html+= esProp
+      ? '<div class="formula">n = [ ( Z<sub>α</sub>·√(p₀q₀) + Z<sub>β</sub>·√(p₁q₁) ) / |p₁ − p₀| ]²</div><p>Con Z<sub>α</sub> = '+f4(sol.zA)+', Z<sub>β</sub> = '+f4(sol.zB)+', p₀ = '+f4(sol.p0)+', p₁ = '+f4(sol.p1)+'.</p>'
+      : '<div class="formula">n = [ ((Z<sub>α</sub> + Z<sub>β</sub>) · σ) / (μ₁ − μ₀) ]²</div><p>Con Z<sub>α</sub> = '+f4(sol.zA)+' (prueba '+colaTxt+'), Z<sub>β</sub> = '+f4(sol.zB)+', σ = '+f4(sol.sigma)+' y Δ = |μ₁ − μ₀| = '+f4(sol.delta)+'.</p>';
+    html+= esProp
+      ? '<p>n = '+f4(sol.nExacto)+'</p>'
+      : '<p>n = [ (('+f4(sol.zA)+' + '+f4(sol.zB)+') · '+f4(sol.sigma)+') / '+f4(sol.delta)+' ]² = ('+f4((sol.zA+sol.zB)*sol.sigma)+' / '+f4(sol.delta)+')² = '+f4(sol.nExacto)+'</p>';
+    html+='<p><span class="chip" data-chip="nReq">n requerido = '+sol.n+' <span class="icono">🔍</span></span> (siempre se redondea hacia arriba: un n menor aumentaría β por encima del límite prometido).</p></div>';
+    html+='<div class="paso"><h4>Paso 4 · Verificación</h4><p>Con n = '+sol.n+' la prueba alcanza una potencia ≈ '+f4(1-sol.betaObj)+', es decir, detecta el cambio real el '+(100*(1-sol.betaObj)).toFixed(1)+'% de las veces.</p></div>';
+    html+='<div class="paso"><h4>Paso 5 · Lectura gerencial</h4><p><b>'+esc(dom().responsable)+':</b> toma una muestra de al menos <b>'+sol.n+' unidades</b>. '+(sol.n>200?'Es un tamaño grande: evalúa si el costo de medición justifica reducir α o β. ':'')+'Así garantizas simultáneamente bajo riesgo de falsa alarma (α = '+f4(sol.alpha)+') y de pasar por alto el cambio (β = '+f4(sol.betaObj)+').</p></div>';
+    $('resultados').innerHTML=html;
+    $('cardGrafica').classList.add('oculto');
+    renderErrores(sol,cfg);
+    $('cardComparador').classList.add('oculto');
+    vincularChips();
+    return;
+  }
+
+  if(sol.tipo==='beta'){
+    html+='<div class="paso"><h4>🎯 Objetivo</h4><p>Calcular la probabilidad de <b>error tipo II (β)</b>: no detectar que la media real cambió de μ₀ = '+f4(sol.mu0)+' a μ₁ = '+f4(sol.mu1)+', con α = '+f4(sol.alpha)+', n = '+sol.n+' y σ = '+f4(sol.sigma)+'.</p></div>';
+    html+='<div class="paso"><h4>Paso 1 · Hipótesis</h4><p>H₀: μ = '+f4(sol.mu0)+' &nbsp;|&nbsp; H₁: μ '+(cfg.cola==='dos'?'≠':cfg.cola==='derecha'?'>':'<')+' '+f4(sol.mu0)+' (prueba '+colaTxt+').</p></div>';
+    html+='<div class="paso"><h4>Paso 2 · Nivel de significancia</h4><p><span class="chip" data-chip="alpha">α = '+f4(sol.alpha)+' <span class="icono">🔍</span></span> → Z<sub>α</sub> = '+f4(sol.zA)+'.</p></div>';
+    html+='<div class="paso"><h4>Paso 3 · Valores críticos en unidades de la variable</h4>';
+    html+='<p>Error estándar: σ/√n = '+f4(sol.sigma)+'/√'+sol.n+(sol.fpc<1?' × '+f4(sol.fpc)+' (corrección por población finita)':'')+' = <span class="chip" data-chip="se">'+f4(sol.se)+' <span class="icono">🔍</span></span></p>';
+    if(sol.mu0cL!==null) html+='<p>Límite inferior de no rechazo: x̄<sub>c</sub> = μ₀ − Z<sub>α</sub>·SE = '+f4(sol.mu0)+' − '+f4(sol.zA)+'·'+f4(sol.se)+' = <b>'+f4(sol.mu0cL)+'</b></p>';
+    if(sol.mu0cR!==null) html+='<p>Límite superior de no rechazo: x̄<sub>c</sub> = μ₀ + Z<sub>α</sub>·SE = '+f4(sol.mu0)+' + '+f4(sol.zA)+'·'+f4(sol.se)+' = <b>'+f4(sol.mu0cR)+'</b></p>';
+    html+='<p>Estos valores delimitan la zona donde, aunque la media real sea μ₁, seguiríamos sin rechazar H₀.</p></div>';
+    html+='<div class="paso"><h4>Paso 4 · Cálculo de β (área bajo la curva centrada en μ₁ que cae en la zona de no rechazo)</h4>';
+    if(cfg.cola==='derecha') html+='<p>β = P(x̄ < '+f4(sol.mu0cR)+' | μ = '+f4(sol.mu1)+') = Φ( ('+f4(sol.mu0cR)+' − '+f4(sol.mu1)+') / '+f4(sol.se)+' ) = Φ('+f4((sol.mu0cR-sol.mu1)/sol.se)+') = <b>'+f4(sol.beta)+'</b></p>';
+    else if(cfg.cola==='izquierda') html+='<p>β = P(x̄ ≥ '+f4(sol.mu0cL)+' | μ = '+f4(sol.mu1)+') = 1 − Φ( ('+f4(sol.mu0cL)+' − '+f4(sol.mu1)+') / '+f4(sol.se)+' ) = <b>'+f4(sol.beta)+'</b></p>';
+    else html+='<p>β = P( '+f4(sol.mu0cL)+' ≤ x̄ ≤ '+f4(sol.mu0cR)+' | μ = '+f4(sol.mu1)+') = Φ('+f4((sol.mu0cR-sol.mu1)/sol.se)+') − Φ('+f4((sol.mu0cL-sol.mu1)/sol.se)+') = <b>'+f4(sol.beta)+'</b></p>';
+    html+='<p><b>Potencia de la prueba = 1 − β = '+f4(sol.potencia)+'</b> ('+(sol.potencia*100).toFixed(1)+'% de probabilidad de detectar el cambio real).</p></div>';
+    html+='<div class="paso"><h4>Paso 5 · Lectura gerencial</h4><p>Si el proceso realmente opera en μ₁ = '+f4(sol.mu1)+', la prueba actual <b>'+(sol.beta>0.20?'no lo detectará el '+f4(sol.beta*100)+'% de las veces (riesgo alto)':'lo detectará el '+f4(sol.potencia*100)+'% de las veces')+'</b>. '+esc(dom().responsable)+': '+(sol.beta>0.20?'para reducir β conviene aumentar n (o ajustar α con cuidado); con la muestra actual el problema pasaría mayormente desapercibido.':'la muestra actual es adecuada para vigilar este cambio.')+'</p></div>';
+    $('resultados').innerHTML=html;
+    dibujarGraficaBeta(sol,cfg);
+    $('cardGrafica').classList.remove('oculto');
+    renderErrores(sol,cfg);
+    $('cardComparador').classList.add('oculto');
+    vincularChips();
+    return;
+  }
+
+  const valorObs=esPropGlobal?sol.phat:sol.xbar;
+  const parDesc=esPropGlobal?'proporción poblacional':'media poblacional';
+  const nombreStat=(esPropGlobal||sol.usaZ)?'Z':'t';
+
+  html+='<div class="paso"><h4>Paso 1 · Plantear las hipótesis</h4>';
+  html+='<p><b>H₀:</b> '+par+' = '+f4(esPropGlobal?sol.p0:sol.mu0)+' &nbsp;&nbsp;<i>(la '+parDesc+' es igual al valor de referencia; toda diferencia observada se debería al azar)</i></p>';
+  html+='<p><b>H₁:</b> '+par+' '+(cfg.cola==='dos'?'≠':cfg.cola==='derecha'?'>':'<')+' '+f4(esPropGlobal?sol.p0:sol.mu0)+' &nbsp;&nbsp;<i>(lo que se busca comprobar)</i></p>';
+  html+='<p style="color:var(--gris); font-size:.8rem;">'+esc(cfg.razonCola||'')+'</p></div>';
+
+  html+='<div class="paso"><h4>Paso 2 · Nivel de significancia</h4><p><span class="chip" data-chip="alpha">α = '+f4(sol.alpha)+' <span class="icono">🔍</span></span> → riesgo máximo aceptado de rechazar H₀ cuando es verdadera (Error Tipo I).'+(cfg.cola==='dos'?' Al ser bilateral, cada cola recibe α/2 = '+f4(sol.alpha/2)+'.':'')+'</p></div>';
+
+  html+='<div class="paso"><h4>Paso 3 · Estadístico de prueba</h4>';
+  let just;
+  if(esPropGlobal){
+    just='Se trata de una <b>proporción</b>: el estadístico apropiado es <b>Z</b> (aproximación normal a la binomial).';
+  } else if(sol.usaZ){
+    just='Se usa <b>distribución Z (normal)</b> porque el enunciado indica que la desviación estándar <b>proviene de la población/proceso</b> (σ conocida), no de la muestra.';
+  } else {
+    just='Se usa <b>t de Student con gl = n − 1 = '+sol.df+'</b> porque la desviación estándar proviene de la <b>muestra</b> (s) y σ poblacional es desconocida. La t tiene colas más gruesas: es el "precio" por estimar σ.';
+  }
+  html+='<p>'+just+'</p>';
+  if(esPropGlobal){
+    const ok1=sol.supuesto1>=5, ok2=sol.supuesto2>=5;
+    html+='<p>Verificación de supuestos: n·p₀ = '+sol.n+'·'+f4(sol.p0)+' = '+f4(sol.supuesto1)+' '+(ok1?'≥ 5 ✔':'&lt; 5 ✘')+' &nbsp;·&nbsp; n(1−p₀) = '+f4(sol.supuesto2)+' '+(ok2?'≥ 5 ✔':'&lt; 5 ✘')+'</p>';
+    if(!ok1||!ok2) html+='<div class="aviso">⚠️ No se cumplen las condiciones n·p₀ ≥ 5 y n(1−p₀) ≥ 5, por lo que la aproximación normal <b>no es válida</b>. Se sugiere usar la <b>prueba exacta binomial</b> o aumentar el tamaño de muestra.</div>';
+  }
+  if(esPropGlobal){
+    html+='<div class="formula">Z = <span class="frac"><span class="arriba">p̂ − p₀</span><span class="abajo">√( p₀(1−p₀) / n )</span></span> = <span class="frac"><span class="arriba">'+f4(sol.phat)+' − '+f4(sol.p0)+'</span><span class="abajo">√( '+f4(sol.p0)+'·'+f4(1-sol.p0)+' / '+sol.n+' )</span></span> = <span class="frac"><span class="arriba">'+f4(sol.phat-sol.p0)+'</span><span class="abajo">'+f4(sol.se)+'</span></span></div>';
+  } else {
+    html+='<div class="formula">'+nombreStat+' = <span class="frac"><span class="arriba">x̄ − μ₀</span><span class="abajo">'+(sol.usaZ?'σ':'s')+' / √n'+(sol.fpc<1?' · FPC':'')+'</span></span> = <span class="frac"><span class="arriba">'+f4(sol.xbar)+' − '+f4(sol.mu0)+'</span><span class="abajo">'+f4(sol.desvUsada)+' / √'+sol.n+(sol.fpc<1?' · '+f4(sol.fpc):'')+'</span></span> = <span class="frac"><span class="arriba">'+f4(sol.xbar-sol.mu0)+'</span><span class="abajo">'+f4(sol.se)+'</span></span></div>';
+  }
+  html+='<p>Error estándar'+(sol.fpc<1?' (con corrección por población finita: n/N = '+f4(sol.n/sol.N)+' &gt; 0.05, se multiplica por √[(N−n)/(N−1)] = '+f4(sol.fpc)+')':'')+': <span class="chip" data-chip="se">SE = '+f4(sol.se)+' <span class="icono">🔍</span></span></p>';
+  html+='<p>Estadístico calculado: <span class="chip" data-chip="stat">'+nombreStat+' = '+f4(sol.stat)+' <span class="icono">🔍</span></span> → la estimación observada está a '+f4(Math.abs(sol.stat))+' errores estándar del valor nulo, hacia '+(sol.stat>0?'arriba':'abajo')+'.</p></div>';
+
+  html+='<div class="paso"><h4>Paso 4 · Regla de decisión</h4><p><b>Método del valor crítico:</b> ';
+  if(cfg.cola==='dos') html+='valores críticos <span class="chip" data-chip="crit">± '+f4(sol.critR)+' <span class="icono">🔍</span></span>. Se rechaza H₀ si '+nombreStat+' &lt; −'+f4(sol.critR)+' o '+nombreStat+' &gt; '+f4(sol.critR)+' (regiones rojas, α/2 en cada cola).';
+  else if(cfg.cola==='derecha') html+='valor crítico <span class="chip" data-chip="crit">+'+f4(sol.critR)+' <span class="icono">🔍</span></span>. Se rechaza H₀ si '+nombreStat+' &gt; '+f4(sol.critR)+' (cola derecha roja, área α).';
+  else html+='valor crítico <span class="chip" data-chip="crit">− '+f4(Math.abs(sol.critL))+' <span class="icono">🔍</span></span>. Se rechaza H₀ si '+nombreStat+' &lt; −'+f4(Math.abs(sol.critL))+' (cola izquierda roja, área α).';
+  html+='</p><p><b>Método del valor p:</b> '+(cfg.cola==='dos'?'probabilidad bilateral de un resultado tan extremo o más que el observado':'probabilidad de la cola en la dirección de H₁')+' → <span class="chip" data-chip="pval">valor p = '+f4(sol.pval)+' <span class="icono">🔍</span></span>.</p>';
+  html+='<p>Comparación: estadístico '+f4(sol.stat)+' vs. valor(es) crítico(s) '+(cfg.cola==='dos'?'± '+f4(sol.critR):f4(cfg.cola==='derecha'?sol.critR:sol.critL))+' &nbsp;|&nbsp; valor p '+f4(sol.pval)+' vs. α '+f4(sol.alpha)+'.</p></div>';
+
+  const rechaza=sol.pval<sol.alpha;
+  html+='<div class="paso"><h4>Paso 5 · Decisión e interpretación</h4>';
+  html+='<div class="decision '+(rechaza?'rechaza':'norechaza')+'"><strong>'+(rechaza?'✅ SE RECHAZA H₀':'⛔ NO SE RECHAZA H₀')+'</strong><br>';
+  if(rechaza){
+    html+='Como el valor p = '+f4(sol.pval)+' es menor que α = '+f4(sol.alpha)+' (y el estadístico '+f4(sol.stat)+' cae en la región de rechazo), existe <b>evidencia estadísticamente significativa al nivel '+f4(sol.alpha)+'</b> para respaldar H₁: la '+parDesc+' '+(cfg.cola==='dos'?'es diferente de':cfg.cola==='derecha'?'es mayor que':'es menor que')+' '+f4(esPropGlobal?sol.p0:sol.mu0)+'.';
+  } else {
+    html+='Como el valor p = '+f4(sol.pval)+' es mayor o igual que α = '+f4(sol.alpha)+' (y el estadístico '+f4(sol.stat)+' no cae en la región de rechazo), <b>no existe evidencia estadística suficiente al nivel '+f4(sol.alpha)+'</b> para respaldar H₁. La diferencia observada puede deberse al azar del muestreo.';
+  }
+  html+='<br><br><b>📌 Lectura gerencial ('+esc(dom().sujeto)+'):</b> '+lecturaGerencial(sol,cfg,rechaza)+'</div>';
+  html+='<p style="color:var(--gris); font-size:.78rem; margin-top:6px;">Nota: "no rechazar H₀" no significa que H₀ sea verdadera, solo que los datos no aportan prueba suficiente en su contra.</p></div>';
+  html+='<p style="text-align:center; color:var(--gris); font-size:.82rem; margin-top:4px;">¿Deseas resolver otro problema o aclarar algún paso? Pregúntale al asistente ➡</p>';
+  $('resultados').innerHTML=html;
+  dibujarGrafica(sol,cfg);
+  $('cardGrafica').classList.remove('oculto');
+  renderErrores(sol,cfg);
+  $('cardComparador').classList.remove('oculto');
+  $('zonaCompB').classList.add('oculto');
+  prepararComparador(sol,cfg);
+  vincularChips();
+}
+function vincularChips(){
+  document.querySelectorAll('.chip[data-chip]').forEach(function(c){ c.onclick=function(){ abrirModal(c.dataset.chip); }; });
+}
+
+function lecturaGerencial(sol,cfg,rechaza){
+  const esProp=sol.tipo==='proporcion';
+  const par0=esProp?sol.p0:sol.mu0;
+  const val=esProp?sol.phat:sol.xbar;
+  const dominio=cfgActual.dominio;
+  if(rechaza){
+    const dirTxt=cfg.cola==='izquierda'?'por debajo':(cfg.cola==='derecha'?'por encima':'significativamente alejado');
+    const base='El valor '+(esProp?'observado ('+(100*val).toFixed(1)+'%)':'promedio observado ('+f4(val)+')')+' está '+dirTxt+' del estándar de referencia ('+(esProp?(100*par0).toFixed(1)+'%':f4(par0))+'). ';
+    switch(dominio){
+      case 'produccion': return base+'Actúa sobre la línea: detén y recalibra la máquina o ajusta el proceso. Si está sobrellenando, cada unidad regala producto (costo directo); si subllenara, incumples especificaciones. Verifica con una nueva muestra tras el ajuste.';
+      case 'finanzas': return base+'Revisa la planeación financiera: los supuestos de presupuesto/proyección no se cumplen. Ajusta metas, controles o precios según si el desvío impacta ingresos o costos.';
+      case 'salud': return base+'Reevalúa el protocolo o la dosificación con el equipo clínico antes de continuar: el estándar asumido no se cumple y eso impacta la seguridad del paciente.';
+      case 'servicio': return base+'El estándar de servicio pactado no se cumple: reasigna personal, ajusta horarios pico o rediseña el proceso para cerrar la brecha.';
+      case 'educacion': return base+'El desempeño real difiere del esperado: revisa metodología, refuerzos o condiciones de evaluación.';
+      case 'juego': return base+'Hay evidencia de sesgo: el dispositivo no se comporta como uno justo. Revísalo o sustitúyelo.';
+      default: return base+DOMINIOS.general.i;
+    }
+  }
+  const base='Aunque el dato '+(esProp?'observado ('+(100*val).toFixed(1)+'%)':'promedio observado ('+f4(val)+')')+' difiere un poco del referente ('+(esProp?(100*par0).toFixed(1)+'%':f4(par0))+'), esa diferencia es atribuible al azar muestral: no hay base estadística para afirmar un cambio real. ';
+  switch(dominio){
+    case 'produccion': return base+'No detengas la línea ni recalibres: una intervención innecesaria genera paradas y costos de mantenimiento sin beneficio comprobado. Sigue monitoreando con muestras periódicas.';
+    case 'finanzas': return base+'Mantén el presupuesto y las proyecciones vigentes: cambiar la planeación por una diferencia no significativa sería reaccionar al ruido.';
+    case 'salud': return base+'Continúa con el protocolo vigente; modifica la práctica solo si aparece evidencia significativa con mayor muestra.';
+    case 'servicio': return base+'Mantén la operación actual y refuerza la medición continua antes de rediseñar el proceso.';
+    case 'educacion': return base+'Mantén la estrategia pedagógica actual; considera replicar la medición con más estudiantes.';
+    case 'juego': return base+'No hay evidencia de sesgo; las variaciones son compatibles con el azar.';
+    default: return base+DOMINIOS.general.i;
+  }
+}
+
+/* Errores tipo I / II */
+function renderErrores(sol,cfg){
+  $('cardErrores').classList.remove('oculto');
+  $('errAlpha').textContent=f4(sol.alpha);
+  const dominio=cfgActual?cfgActual.dominio:'general';
+  let tipoI, tipoII;
+  switch(dominio){
+    case 'produccion':
+      tipoI='Rechazarías H₀ con un proceso que en realidad está bien calibrado: detendrías la máquina, pagarías mantenimiento y paradas innecesarias, y sacrificarías producción (costo innecesario).';
+      tipoII='No detectarías un proceso realmente desajustado (sobrellenado o subllenado): desperdicio constante de materia prima, lotes fuera de especificación que llegan al mercado y pérdida de clientes y reputación.';
+      break;
+    case 'finanzas':
+      tipoI='Concluirías que las cifras se desviaron del plan cuando no es así: cambiarías presupuestos o estrategias basándote en ruido, con costos de transición y confusión interna.';
+      tipoII='Pasarías por alto un desvío real de ingresos o costos: el problema financiero seguiría creciendo sin que la gerencia reaccione a tiempo.';
+      break;
+    case 'salud':
+      tipoI='Modificarías un protocolo que en realidad funciona: cambiarías tratamientos correctos, con costos y posibles riesgos nuevos para el paciente.';
+      tipoII='Darías por válido un tratamiento o dosis que en realidad no cumple el estándar: los pacientes seguirían recibiendo un cuidado subóptimo sin que se detecte.';
+      break;
+    case 'servicio':
+      tipoI='Rediseñarías un proceso de atención que en realidad cumple el estándar: inversión y reorganización innecesarias.';
+      tipoII='Dejarías pasar un deterioro real del servicio: los clientes seguirían esperando más de lo prometido y la insatisfacción se acumularía.';
+      break;
+    case 'educacion':
+      tipoI='Cambiarías la metodología docente sin que exista un problema real: esfuerzo y recursos mal dirigidos.';
+      tipoII='No detectarías un real bajo desempeño de los estudiantes: seguirían recibiendo una enseñanza insuficiente.';
+      break;
+    case 'juego':
+      tipoI='Concluirías que la moneda/dado está cargado cuando es justo: lo sustituirías sin motivo.';
+      tipoII='No detectarías un dispositivo realmente cargado: el juego seguiría siendo injusto para los participantes.';
+      break;
+    default:
+      tipoI='Intervendrías (cambiar procesos, planes o recursos) cuando en realidad nada cambió: costo innecesario.';
+      tipoII='Dejarías pasar un problema real sin actuar: el daño continuaría silenciosamente.';
+  }
+  $('txtTipoI').textContent=' '+tipoI+' La probabilidad de este error la controlas tú: es exactamente α = '+f4(sol.alpha)+'.';
+  $('txtTipoII').textContent=' '+tipoII;
+  if(sol.tipo==='media' && cfgActual && cfgActual.sigma!=null && cfgActual.mu1!=null){
+    const b=resolverBeta({modoAvanzado:'beta', cola:cfgActual.cola, alpha:cfgActual.alpha, mu0:cfgActual.mu0, sigma:cfgActual.sigma, n:cfgActual.n, N:cfgActual.N, mu1:cfgActual.mu1});
+    $('zonaBetaRapida').innerHTML='<p style="font-size:.8rem;"><b>Con el μ₁ del enunciado ('+f4(b.mu1)+'):</b> β = '+f4(b.beta)+' → potencia 1−β = '+f4(b.potencia)+'. Reduce β aumentando n o, con cuidado, ajustando α.</p>';
+  } else if(sol.tipo==='beta'){
+    $('zonaBetaRapida').innerHTML='<p style="font-size:.8rem;">En este ejercicio β se calculó explícitamente: <b>β = '+f4(sol.beta)+'</b> y potencia = '+f4(sol.potencia)+'.</p>';
+  } else {
+    $('zonaBetaRapida').innerHTML='<p style="font-size:.8rem; color:var(--gris);">Para cuantificar β numéricamente se necesita un valor alternativo μ₁ (cuánto cambiaría realmente la media) y σ conocida. Ingrésalos en el formulario para calcularlo.</p>';
+  }
+}
+
+/* ==== GRAFICA INTERACTIVA ==== */
+let chartState=null;
+function setupCanvas(cv){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth||cv.width;
+  const h=parseInt(cv.getAttribute('height'))||cv.height;
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  const ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx,w:w,h:h};
+}
+function densidad(x,sol){
+  if(sol && sol.tipo==='media' && !sol.usaZ && sol.df) return tPdf(x,sol.df);
+  return normPdf(x);
+}
+function dibujarGrafica(sol,cfg){
+  const cv=$('grafica');
+  const sc=setupCanvas(cv); const ctx=sc.ctx, w=sc.w, h=sc.h;
+  ctx.clearRect(0,0,w,h);
+  const pad={l:22,r:22,t:34,b:54};
+  const stat=sol.stat;
+  const cand=[-4,4,stat];
+  if(sol.critL!=null) cand.push(sol.critL);
+  if(sol.critR!=null) cand.push(sol.critR);
+  const xMin=Math.min.apply(null,cand)-0.5, xMax=Math.max.apply(null,cand)+0.5;
+  const d0=densidad(0,sol);
+  const X=function(x){ return pad.l+(x-xMin)/(xMax-xMin)*(w-pad.l-pad.r); };
+  const Y=function(y){ return h-pad.b-y/d0*(h-pad.t-pad.b)*0.94; };
+  const critL=sol.critL, critR=sol.critR, cola=cfg.cola;
+  const area=function(a,b,color){
+    if(b<=a) return;
+    ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(X(a),Y(0));
+    const pasos=180;
+    for(let i=0;i<=pasos;i++){ const x=a+(b-a)*i/pasos; ctx.lineTo(X(x),Y(densidad(x,sol))); }
+    ctx.lineTo(X(b),Y(0)); ctx.closePath(); ctx.fill();
+  };
+  if(cola==='dos'){ if(critL!=null) area(xMin,critL,'rgba(253,186,116,.55)'); if(critR!=null) area(critR,xMax,'rgba(253,186,116,.55)'); }
+  else if(cola==='derecha' && critR!=null) area(critR,xMax,'rgba(253,186,116,.55)');
+  else if(cola==='izquierda' && critL!=null) area(xMin,critL,'rgba(253,186,116,.55)');
+  if(cola==='dos'){ area(Math.abs(stat),xMax,'rgba(49,130,206,.28)'); area(xMin,-Math.abs(stat),'rgba(49,130,206,.28)'); }
+  else if(cola==='derecha') area(stat,xMax,'rgba(49,130,206,.28)');
+  else area(xMin,stat,'rgba(49,130,206,.28)');
+  ctx.strokeStyle='#4a5568'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(pad.l-10,Y(0)); ctx.lineTo(w-pad.r+8,Y(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(w-pad.r+8,Y(0)); ctx.lineTo(w-pad.r+1,Y(0)-4); ctx.moveTo(w-pad.r+8,Y(0)); ctx.lineTo(w-pad.r+1,Y(0)+4); ctx.stroke();
+  ctx.font='12px sans-serif'; ctx.fillStyle='#4a5568'; ctx.textAlign='center';
+  for(let gx=Math.ceil(xMin);gx<=Math.floor(xMax);gx++){
+    ctx.beginPath(); ctx.moveTo(X(gx),Y(0)); ctx.lineTo(X(gx),Y(0)+4); ctx.stroke();
+    ctx.fillText(String(gx),X(gx),Y(0)+19);
+  }
+  ctx.beginPath();
+  for(let i=0;i<=240;i++){ const x=xMin+(xMax-xMin)*i/240; const px=X(x), py=Y(densidad(x,sol)); if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+  ctx.strokeStyle='#1a202c'; ctx.lineWidth=2.4; ctx.stroke();
+  const nombreEje=(sol.tipo==='media'&&!sol.usaZ)?'t':'Z';
+  const etiquetaCrit=[];
+  if(critL!=null && cola!=='derecha') etiquetaCrit.push({x:critL,txt:'crit\u00edtico '+f4(Math.abs(critL)),der:false});
+  if(critR!=null && cola!=='izquierda') etiquetaCrit.push({x:critR,txt:'crit\u00edtico '+f4(critR),der:true});
+  ctx.font='bold 12px sans-serif';
+  etiquetaCrit.forEach(function(c){
+    ctx.beginPath(); ctx.moveTo(X(c.x),Y(0)); ctx.lineTo(X(c.x),pad.t+4); ctx.strokeStyle='#dd6b20'; ctx.lineWidth=1.8; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#c05621'; ctx.textAlign=c.der?'right':'left';
+    ctx.fillText(c.txt,X(c.x)+(c.der?-7:7),Y(d0*0.5));
+  });
+  const mx=X(stat);
+  ctx.beginPath(); ctx.moveTo(mx,Y(0)); ctx.lineTo(mx,pad.t-2); ctx.strokeStyle='#276749'; ctx.lineWidth=2.6; ctx.stroke();
+  ctx.fillStyle='#276749'; ctx.textAlign='center'; ctx.font='bold 13px sans-serif';
+  ctx.fillText(nombreEje+' = '+f4(stat),mx,pad.t-8);
+  ctx.fillStyle='#2b6cb0'; ctx.font='bold 12px sans-serif'; ctx.textAlign='right';
+  ctx.fillText('valor p = '+f4(sol.pval),w-pad.r,pad.t+4);
+  ctx.textAlign='center'; ctx.fillStyle='#718096'; ctx.font='12px sans-serif';
+  ctx.fillText((sol.tipo==='media'&&!sol.usaZ)?('Distribuci\u00f3n t de Student (gl = '+sol.df+') \u00b7 \u03b1 = '+f4(sol.alpha)):('Distribuci\u00f3n Normal Z \u00b7 \u03b1 = '+f4(sol.alpha)),w/2,h-10);
+  chartState={sol:sol,cfg:cfg,X:X,Y:Y,xMin:xMin,xMax:xMax,critL:critL,critR:critR,stat:stat,esT:(sol.tipo==='media'&&!sol.usaZ),beta:false};
+  cv.onmousemove=tooltipGraficaHandler;
+  cv.onmouseleave=function(){ $('tooltipGrafica').style.display='none'; };
+}
+function dibujarGraficaBeta(sol,cfg){
+  const cv=$('grafica');
+  const sc=setupCanvas(cv); const ctx=sc.ctx, w=sc.w, h=sc.h;
+  const pad={l:14,r:14,t:22,b:44};
+  const mu0=sol.mu0, mu1=sol.mu1, se=sol.se;
+  const margen=4*se;
+  const xMin=Math.min(mu0,mu1)-margen, xMax=Math.max(mu0,mu1)+margen;
+  const pico=normPdf(0)/se;
+  const X=function(x){ return pad.l+(x-xMin)/(xMax-xMin)*(w-pad.l-pad.r); };
+  const Y=function(y){ return h-pad.b-y/pico*(h-pad.t-pad.b)*0.92; };
+  const curva=function(mu,color,dash){
+    ctx.beginPath();
+    for(let i=0;i<=220;i++){ const x=xMin+(xMax-xMin)*i/220; const y=normPdf((x-mu)/se)/se; const px=X(x), py=Y(y); if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+    ctx.strokeStyle=color; ctx.lineWidth=2.2; if(dash) ctx.setLineDash([7,5]); ctx.stroke(); ctx.setLineDash([]);
+  };
+  const areaBajo=function(mu,a,b,color){
+    if(b<=a) return;
+    ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(X(a),Y(0));
+    const pasos=120;
+    for(let i=0;i<=pasos;i++){ const x=a+(b-a)*i/pasos; ctx.lineTo(X(x),Y(normPdf((x-mu)/se)/se)); }
+    ctx.lineTo(X(b),Y(0)); ctx.closePath(); ctx.fill();
+  };
+  const nL=(sol.mu0cL!=null?sol.mu0cL:xMin), nR=(sol.mu0cR!=null?sol.mu0cR:xMax);
+  if(cfg.cola==='dos'){ areaBajo(mu0,xMin,nL,'rgba(229,62,62,.4)'); areaBajo(mu0,nR,xMax,'rgba(229,62,62,.4)'); }
+  else if(cfg.cola==='derecha') areaBajo(mu0,nR,xMax,'rgba(229,62,62,.4)');
+  else areaBajo(mu0,xMin,nL,'rgba(229,62,62,.4)');
+  areaBajo(mu0,nL,nR,'rgba(56,161,105,.2)');
+  areaBajo(mu1,nL,nR,'rgba(221,107,32,.55)');
+  curva(mu0,'#2b6cb0',false);
+  curva(mu1,'#dd6b20',true);
+  ctx.font='11px sans-serif'; ctx.textAlign='center';
+  [['H\u2080 verdadera (media = '+f4(mu0)+')',X(mu0),'#2b6cb0'],['H\u2081 verdadera (media = '+f4(mu1)+')',X(mu1),'#c05621']].forEach(function(t){
+    ctx.fillStyle=t[2]; ctx.fillText(t[0],t[1],pad.t-8);
+  });
+  [['x\u0304c inf = '+f4(nL),nL],['x\u0304c sup = '+f4(nR),nR]].forEach(function(c){
+    if(sol.mu0cL===null && c[0].indexOf('inf')>=0) return;
+    if(sol.mu0cR===null && c[0].indexOf('sup')>=0) return;
+    ctx.beginPath(); ctx.moveTo(X(c[1]),pad.t); ctx.lineTo(X(c[1]),Y(0)); ctx.strokeStyle='#c53030'; ctx.lineWidth=1.6; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#c53030'; ctx.fillText(c[0],X(c[1]),Y(0)+14);
+  });
+  ctx.fillStyle='#1e3a5f'; ctx.font='bold 13px sans-serif';
+  ctx.fillText('\u03b2 = '+f4(sol.beta)+' (naranja) \u00b7 Potencia 1\u2212\u03b2 = '+f4(sol.potencia)+' \u00b7 \u03b1 = '+f4(sol.alpha),w/2,h-8);
+  chartState={sol:sol,cfg:cfg,X:X,Y:Y,xMin:xMin,xMax:xMax,critL:nL,critR:nR,stat:mu1,esT:false,beta:true,mu0:mu0,mu1:mu1,se:se};
+  cv.onmousemove=tooltipGraficaHandler;
+  cv.onmouseleave=function(){ $('tooltipGrafica').style.display='none'; };
+}
+function tooltipGraficaHandler(ev){
+  const st=chartState; if(!st) return;
+  const cv=$('grafica'), tip=$('tooltipGrafica');
+  const rect=cv.getBoundingClientRect();
+  const px=ev.clientX-rect.left, py=ev.clientY-rect.top;
+  const span=st.xMax-st.xMin;
+  const x=st.xMin+(px-14)/(cv.clientWidth-28)*span;
+  let txt='';
+  if(st.beta){
+    const enNoRechazo=(x>=st.critL && x<=st.critR);
+    const cerca=function(v){ return Math.abs(x-v)<0.03*span; };
+    if(cerca(st.mu0)) txt='\uD83D\uDD35 Curva azul: distribuci\u00f3n de la media muestral SI H\u2080 fuera verdadera (centrada en \u03bc\u2080 = '+f4(st.mu0)+'). La zona roja es \u03b1 = '+f4(st.sol.alpha)+', la probabilidad de rechazar H\u2080 cuando es verdadera (Error Tipo I).';
+    else if(cerca(st.mu1)) txt='\uD83E\uDD7E Curva naranja: distribuci\u00f3n SI la media real fuera \u03bc\u2081 = '+f4(st.mu1)+'. El \u00e1rea naranja dentro de la zona de no rechazo es \u03b2 = '+f4(st.sol.beta)+': la probabilidad de NO detectar el cambio (Error Tipo II).';
+    else if(enNoRechazo) txt='\uD83E\uDDE2 Zona de NO rechazo: si la muestra cae aqu\u00ed no se rechaza H\u2080. Bajo la curva naranja (media real \u03bc\u2081) esta zona acumula el ERROR TIPO II: \u03b2 = '+f4(st.sol.beta)+'. La potencia de detectar el cambio es 1\u2212\u03b2 = '+f4(st.sol.potencia)+'.';
+    else txt='\uD83D\uDD34 REGI\u00d3N DE RECHAZO (\u03b1 = '+f4(st.sol.alpha)+'): si la muestra cae aqu\u00ed se rechaza H\u2080. Si H\u2080 es verdadera, caer aqu\u00ed ocurre solo \u03b1 de las veces \u2192 Error Tipo I (falsa alarma).';
+  } else {
+    const esStat=Math.abs(x-st.stat)<0.035*span;
+    const enRechazo=(st.cfg.cola==='dos')?(x<st.critL||x>st.critR):(st.cfg.cola==='derecha'?x>st.critR:x<st.critL);
+    const nombre=st.esT?'t':'Z';
+    if(esStat) txt='\uD83E\uDD7E ESTAD\u00cdSTICO CALCULADO: '+nombre+' = '+f4(st.stat)+'\nLa estimaci\u00f3n muestral se aleja '+f4(Math.abs(st.stat))+' errores est\u00e1ndar del valor nulo \u03bc\u2080.\n\nComparaci\u00f3n: valor p ('+f4(st.sol.pval)+') '+(st.sol.pval<st.sol.alpha?'<':'\u2265')+' \u03b1 ('+f4(st.sol.alpha)+') \u2192 '+(st.sol.pval<st.sol.alpha?'se rechaza H\u2080':'NO se rechaza H\u2080')+'.';
+    else{
+      if(enRechazo) txt='\uD83D\uDFE0 REGI\u00d3N DE RECHAZO: si el estad\u00edstico cae aqu\u00ed se rechaza H\u2080.\nSu \u00e1rea total es \u03b1 = '+f4(st.sol.alpha)+(st.cfg.cola==='dos'?' ('+(f4(st.sol.alpha/2))+' en cada cola).':'')+'.\nSi H\u2080 fuera verdadera, un resultado aqu\u00ed ser\u00eda un Error Tipo I (falsa alarma) con probabilidad \u03b1.\nValor cr\u00edtico: '+(st.cfg.cola==='izquierda'?"\u2212"+(-st.critL).toFixed(4):(st.cfg.cola==='derecha'?"+"+f4(st.critR):'\u00b1 '+f4(st.critR)))+'\n\nValor p = '+f4(st.sol.pval)+' '+(st.sol.pval<st.sol.alpha?'< \u03b1 \u2192 se rechaza H\u2080':'\u2265 \u03b1 \u2192 no se rechaza H\u2080');
+      else txt='\uD83E\uDDE2 ZONA DE NO RECHAZO: si el estad\u00edstico cae aqu\u00ed NO se rechaza H\u2080.\nSu \u00e1rea es 1\u2212\u03b1 = '+f4(1-st.sol.alpha)+': resultados compatibles con H\u2080 al nivel de significancia elegido.\nEsto NO prueba que H\u2080 sea verdadera: solo indica que la diferencia observada puede deberse al azar del muestreo.\n\nValor p = '+f4(st.sol.pval)+' '+(st.sol.pval<st.sol.alpha?'< \u03b1 \u2192 se rechaza H\u2080':'\u2265 \u03b1 \u2192 no se rechaza H\u2080');
+    }
+    const enColaP=(st.cfg.cola==='dos')?(Math.abs(x)>=Math.abs(st.stat)):(st.cfg.cola==='derecha'?x>st.stat:x<st.stat);
+    if(!esStat && enColaP) txt='\uD83D\uDD35 COLA DEL VALOR P: el \u00e1rea azul desde el estad\u00edstico hacia el extremo es exactamente el valor p = '+f4(st.sol.pval)+(st.cfg.cola==='dos'?' (dos colas).':'.')+'\n\n'+txt;
+  }
+  tip.innerHTML=txt.split('\n').join('<br>');
+  tip.style.display='block';
+  const wrapW=cv.parentElement.clientWidth||600;
+  let left=px+14;
+  if(left+280>wrapW) left=px-294;
+  tip.style.left=Math.max(0,left)+'px';
+  tip.style.top=(py+16)+'px';
+}
+
+/* ==== MODAL DE ESTADISTICOS CLICABLES ==== */
+const TITULOS={stat:'\uD83D\uDCD0 Estad\u00edstico de prueba', crit:'\uD83C\uDFAF Valor cr\u00edtico', pval:'\uD83D\uDC99 Valor p', alpha:'\u2696\uFE0F Nivel de significancia \u03b1', se:'\uD83D\uDCCF Error est\u00e1ndar', nReq:'\uD83D\uDCE6 Tama\u00f1o de muestra requerido'};
+function abrirModal(key){
+  const sol=estadoActual, cfg=cfgActual;
+  if(!sol) return;
+  const esProp=sol.tipo==='proporcion';
+  const nombre=(esProp||sol.usaZ)?'Z':'t';
+  let html='';
+  if(key==='stat'){
+    if(sol.tipo==='tamano') html='<div class="formula">n = [ ((Z\u03b1 + Z\u03b2) \u00b7 \u03c3) / (\u03bc\u2081 \u2212 \u03bc\u2080) ]\u00b2</div><p><b>En lenguaje sencillo:</b> es cu\u00e1ntas observaciones necesitas para que la prueba distinga un cambio real de \u0394 = '+f4(sol.delta)+' sin confundirlo con el azar.</p><p><b>Interpretaci\u00f3n gerencial:</b> define el costo de medici\u00f3n: con n = '+sol.n+' controlas simult\u00e1neamente la falsa alarma (\u03b1) y el riesgo de pasar por alto el cambio (\u03b2).</p>';
+    else if(sol.tipo==='beta') html='<p>El estad\u00edstico aqu\u00ed son los l\u00edmites cr\u00edticos en unidades de la variable (Paso 3): x\u0304\u1D9C = \u03bc\u2080 \u00b1 Z\u03b1 \u00b7 \u03c3/\u221an. Delimitan la zona donde seguir\u00edas sin rechazar H\u2080 aunque la media real ya cambi\u00f3 a \u03bc\u2081.</p>';
+    else if(esProp) html='<div class="formula"><div class="frac"><div class="arriba">p\u0302 \u2212 p\u2080</div><div class="abajo">\u221a( p\u2080(1\u2212p\u2080) / n )</div></div> = <div class="frac"><div class="arriba">'+f4(sol.phat)+' \u2212 '+f4(sol.p0)+'</div><div class="abajo">\u221a( '+f4(sol.p0)+'\u00b7'+f4(1-sol.p0)+' / '+sol.n+' )</div></div> = <b>'+f4(sol.stat)+'</b></div><p><b>En lenguaje sencillo:</b> la proporci\u00f3n observada ('+f4(sol.phat)+') se aleja '+f4(Math.abs(sol.stat))+' errores est\u00e1ndar de la proporci\u00f3n nula ('+f4(sol.p0)+').</p><p><b>Interpretaci\u00f3n gerencial:</b> '+(Math.abs(sol.stat)>=2.58?'evidencia muy fuerte contra H\u2080 (|Z| > 2.58).':(Math.abs(sol.stat)>=1.96?'evidencia fuerte contra H\u2080 (|Z| \u2265 1.96) al nivel cl\u00e1sico.':(Math.abs(sol.stat)>=1.645?'evidencia moderada: significativa solo en pruebas de una cola al 5%.':'evidencia d\u00e9bil: el resultado es compatible con el azar del muestreo.')))+'</p>';
+    else html='<div class="formula"><div class="frac"><div class="arriba">x\u0304 \u2212 \u03bc\u2080</div><div class="abajo">'+(sol.usaZ?'\u03c3/\u221an':'s/\u221an')+'</div></div> = <div class="frac"><div class="arriba">'+f4(sol.xbar)+' \u2212 '+f4(sol.mu0)+'</div><div class="abajo">'+f4(sol.desvUsada||sol.se*Math.sqrt(sol.n))+'/ \u221a'+sol.n+'</div></div> = <b>'+f4(sol.stat)+'</b></div><p><b>En lenguaje sencillo:</b> la media observada se aleja '+f4(Math.abs(sol.stat))+' errores est\u00e1ndar del valor nulo. Regla pr\u00e1ctica: a m\u00e1s de 2 errores est\u00e1ndar, el azar dificilmente explica la diferencia.</p><p><b>Interpretaci\u00f3n gerencial:</b> '+(Math.abs(sol.stat)>=2.58?'evidencia muy fuerte contra H\u2080.':(Math.abs(sol.stat)>=1.96?'evidencia fuerte contra H\u2080 al nivel cl\u00e1sico de 5%.':(Math.abs(sol.stat)>=1.645?'evidencia moderada (significativa en una cola al 5%).':'evidencia d\u00e9bil: la diferencia puede ser ruido del muestreo.')))+'</p>';
+  }
+  else if(key==='crit'){
+    const v=(cfg.cola==='dos')?('\u00b1 '+f4(sol.critR)):(cfg.cola==='derecha'?('+'+f4(sol.critR)):('\u2212 '+f4(Math.abs(sol.critL))));
+    html='<div class="formula">'+(sol.tipo==='beta'?('x\u0304\u1D9C = \u03bc\u2080 \u00b1 Z\u03b1\u00b7\u03c3/\u221an'):((nombre)+' = \u00b1'+f4(sol.critR!=null?sol.critR:Math.abs(sol.critL||0))))+'</div><p>Valores cr\u00edticos: <b>'+v+'</b> con \u03b1 = '+f4(sol.alpha)+(cfg.cola==='dos'?' (bilateral: \u03b1/2 = '+f4(sol.alpha/2)+' por cola).':' (una cola).')+'</p><p><b>En lenguaje sencillo:</b> es la l\u00ednea de meta. Si tu estad\u00edstico la cruza hacia la zona roja, el resultado es demasiado extremo para atribuirlo al azar y se rechaza H\u2080.</p><p><b>Decisi\u00f3n predefinida:</b> estad\u00edstico '+f4(sol.stat||0)+' vs cr\u00edtico '+v+' \u2192 '+(sol.rechaza===true?'se rechaza H\u2080.':(sol.rechaza===false?'NO se rechaza H\u2080.':'se usa junto con la regi\u00f3n de rechazo.'))+'</p>';
+  }
+  else if(key==='pval'){
+    const calc=(cfg.cola==='dos')?('2 \u00d7 P('+nombre+' > |'+f4(sol.stat||0)+'|) = 2 \u00d7 '+f4(sol.pval/2)+' = '+f4(sol.pval)):(cfg.cola==='derecha'?('P('+nombre+' > '+f4(sol.stat||0)+') = '+f4(sol.pval)):('P('+nombre+' < '+f4(sol.stat||0)+') = '+f4(sol.pval)));
+    html='<div class="formula">'+calc+'</div><p><b>En lenguaje sencillo:</b> si H\u2080 fuera verdadera, el valor p es la probabilidad de obtener un resultado tan extremo o m\u00e1s que el observado, solo por azar.</p><p><b>Cuidado:</b> el valor p <b>NO</b> es la probabilidad de que H\u2080 sea verdadera. Es una medida de compatibilidad entre los datos y H\u2080.</p><p><b>Decisi\u00f3n:</b> valor p = '+f4(sol.pval)+' '+(sol.pval<sol.alpha?'< \u03b1 = '+f4(sol.alpha)+' \u2192 SE RECHAZA H\u2080 (evidencia estad\u00edsticamente significativa).':'\u2265 \u03b1 = '+f4(sol.alpha)+' \u2192 NO se rechaza H\u2080 (la diferencia puede deberse al azar del muestreo).')+'</p>';
+  }
+  else if(key==='alpha'){
+    html='<p>\u03b1 = '+f4(sol.alpha)+' \u2192 aceptas un '+f4(sol.alpha*100)+'% de riesgo de rechazar H\u2080 cuando en realidad es verdadera (Error Tipo I, falsa alarma).</p><p><b>En lenguaje sencillo:</b> es el umbral de sospecha que exigiste a los datos antes de declarar que algo cambi\u00f3.</p><p><b>Interpretaci\u00f3n gerencial:</b> un \u03b1 bajo protege contra intervenciones costosas innecesarias, pero encarece detectar problemas reales (sube \u03b2). Elige \u03b1 seg\u00fan cu\u00e1l error cuesta m\u00e1s en tu negocio.</p>';
+  }
+  else if(key==='se'){
+    html='<div class="formula">'+(esProp?'SE = \u221a( p\u2080(1\u2212p\u2080) / n )':'SE = \u03c3/\u221an')+' = '+f4(sol.se)+(sol.fpc!=null&&sol.fpc<1?' \u00d7 '+f4(sol.fpc)+' (correcci\u00f3n por poblaci\u00f3n finita)':'')+'</div><p><b>En lenguaje sencillo:</b> mide cu\u00e1nto fluct\u00faa naturalmente la estimaci\u00f3n muestral de una muestra a otra. Si cuadruplicas la muestra, el error est\u00e1ndar se reduce a la mitad.</p><p><b>Interpretaci\u00f3n gerencial:</b> un SE peque\u00f1o hace que las diferencias reales se detecten con muestras m\u00e1s manejables; un SE grande exige muestras mayores antes de concluir nada.</p>';
+  }
+  else if(key==='nReq'){
+    html='<div class="formula">n = '+f4(sol.nExacto)+' \u2192 <b>n = '+sol.n+'</b> (siempre hacia arriba)</div><p><b>En lenguaje sencillo:</b> es el m\u00ednimo de observaciones para detectar un cambio de \u0394 = '+f4(sol.delta)+' con \u03b1 = '+f4(sol.alpha)+' y potencia '+f4(1-sol.betaObj)+'. Redondear hacia abajo dejar\u00eda \u03b2 por encima de lo prometido.</p><p><b>Interpretaci\u00f3n gerencial:</b> planifica el presupuesto de muestreo con este n; medir menos es aceptar m\u00e1s riesgo de no detectar el problema.</p>';
+  }
+  $('modalContenido').innerHTML=html;
+  $('modalFondo').style.display='flex';
+}
+$('modalCerrar').addEventListener('click',function(){ $('modalFondo').style.display='none'; });
+$('modalFondo').addEventListener('click',function(e){ if(e.target===$('modalFondo')) $('modalFondo').style.display='none'; });
+
+/* ==== COMPARADOR ANTES VS DESPUES ==== */
+function prepararComparador(sol,cfg){
+  $('btnGuardarA').onclick=function(){
+    escenarioA={sol:sol,cfg:Object.assign({},cfg)};
+    $('zonaCompB').classList.remove('oculto');
+    if(sol.tipo==='proporcion'){
+      $('inN2').value=Math.max(100,Math.round(sol.n*2.7));
+      $('inX2').value=Math.round(sol.phat*sol.n);
+      $('lblN2').textContent='n del escenario B (antes: '+sol.n+')';
+      $('lblX2').textContent='\u00e9xitos x de B (antes: '+sol.exitos+')';
+    } else {
+      $('inN2').value=sol.n>=100?200:100;
+      $('inX2').value=sol.xbar;
+      $('lblN2').textContent='n del escenario B (antes: '+sol.n+')';
+      $('lblX2').textContent='media de B (antes: '+f4(sol.xbar)+')';
+    }
+    $('inAlpha2').value=f4(sol.alpha);
+    chatBot('\uD83D\uDCBE Escenario A guardado (n = '+sol.n+', valor p = '+f4(sol.pval!=null?sol.pval:0)+', decisi\u00f3n: '+(sol.rechaza?'se rechaza H\u2080':'no se rechaza H\u2080')+'). Define el escenario B (por ejemplo, m\u00e1s muestra con la misma media) y pulsa Comparar.');
+  };
+}
+$('btnComparar').addEventListener('click',function(){
+  if(!escenarioA){ alert('Primero guarda el escenario A con el bot\u00f3n "Guardar escenario A".'); return; }
+  const A=escenarioA;
+  const n2=parseFloat($('inN2').value), alpha2=parseFloat($('inAlpha2').value)||A.sol.alpha;
+  if(!n2||n2<2){ alert('Ingresa un n v\u00e1lido para el escenario B.'); return; }
+  let solB=null, cfgB=Object.assign({},A.cfg);
+  if(A.sol.tipo==='proporcion'){
+    const x2=parseFloat($('inX2').value)||0;
+    cfgB.n=n2; cfgB.exitos=x2; cfgB.phat=r4(x2/n2); cfgB.alpha=alpha2;
+    solB=resolverProporcion(cfgB);
+  } else {
+    cfgB.n=n2; cfgB.xbar=$('inX2').value!==''?parseFloat($('inX2').value):A.sol.xbar; cfgB.alpha=alpha2; cfgB.modoAvanzado=null;
+    solB=resolverMedia(cfgB);
+  }
+  dibujarComparacion(A.sol,solB);
+  const dec=function(s){ return s.rechaza?'<b style="color:var(--rojo);">Se rechaza H\u2080</b>':'<b style="color:var(--verde);">No se rechaza H\u2080</b>'; };
+  const fila=function(et,a,b){ return '<tr><td>'+et+'</td><td>'+a+'</td><td>'+b+'</td></tr>'; };
+  $('tablaComp').innerHTML='<tr><th></th><th>Escenario A</th><th>Escenario B</th></tr>'
+    +fila('n',A.sol.n,solB.n)
+    +fila('Error est\u00e1ndar',f4(A.sol.se),f4(solB.se))
+    +fila('Estad\u00edstico',f4(A.sol.stat),f4(solB.stat))
+    +fila('Valor p',f4(A.sol.pval),f4(solB.pval))
+    +fila('Decisi\u00f3n',dec(A.sol),dec(solB));
+  const caeSE=(1-solB.se/A.sol.se)*100;
+  let t='Al pasar de n = '+A.sol.n+' a n = '+solB.n+', el error est\u00e1ndar se reduce un '+f4(caeSE)+'%: la campana se vuelve m\u00e1s angosta y el mismo tama\u00f1o de efecto se traduce en un estad\u00edstico m\u00e1s grande ('+f4(A.sol.stat)+' \u2192 '+f4(solB.stat)+') y un valor p m\u00e1s peque\u00f1o ('+f4(A.sol.pval)+' \u2192 '+f4(solB.pval)+'). ';
+  if(!A.sol.rechaza && solB.rechaza) t+='\u2B50 <b>Un resultado que antes NO era significativo ahora S\u00ed lo es:</b> aumentar n no cambi\u00f3 la media, solo redujo el ruido del muestreo. ';
+  else if(A.sol.rechaza && solB.rechaza) t+='Ambos escenarios rechazan H\u2080, pero con la muestra mayor la evidencia es m\u00e1s contundente. ';
+  t+='Lecci\u00f3n gerencial: si un resultado importante "no sale significativo", antes de descartarlo eval\u00faa si tu muestra era simplemente demasiado peque\u00f1a.';
+  $('textoComp').innerHTML=t;
+  $('graficaCompWrap').classList.remove('oculto');
+  chatBot('\uD83D\uDD0D Comparaci\u00f3n lista: A (n = '+A.sol.n+', valor p = '+f4(A.sol.pval)+') vs B (n = '+solB.n+', valor p = '+f4(solB.pval)+'). '+(A.sol.rechaza===solB.rechaza?'La decisi\u00f3n coincide en ambos escenarios.':'\u26A0\uFE0F La decisi\u00f3n CAMBIA entre escenarios: mira las curvas superpuestas.'));
+});
+function dibujarComparacion(A,B){
+  const cv=$('graficaComp');
+  const sc=setupCanvas(cv); const ctx=sc.ctx, w=sc.w, h=sc.h;
+  const pad={l:14,r:14,t:26,b:40};
+  const lim=function(se){ return 1.959964*se; };
+  const lA=lim(A.se), lB=lim(B.se);
+  const cA=(A.tipo==='media')?A.mu0:0, cB=(B.tipo==='media')?B.mu0:0;
+  const xMin=Math.min(cA-lA,cB-lB)-1, xMax=Math.max(cA+lA,cB+lB)+1;
+  const pico=Math.max(normPdf(0)/A.se,normPdf(0)/B.se);
+  const X=function(x){ return pad.l+(x-xMin)/(xMax-xMin)*(w-pad.l-pad.r); };
+  const Y=function(y){ return h-pad.b-y/pico*(h-pad.t-pad.b)*0.92; };
+  const curva=function(mu,se,color){
+    ctx.beginPath();
+    for(let i=0;i<=200;i++){ const x=xMin+(xMax-xMin)*i/200; const y=normPdf((x-mu)/se)/se; const px=X(x),py=Y(y); if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+    ctx.strokeStyle=color; ctx.lineWidth=2.4; ctx.stroke();
+  };
+  curva(cA,A.se,'#805ad5'); curva(cB,B.se,'#2b6cb0');
+  [[-lA,'#805ad5'],[lA,'#805ad5']].forEach(function(c){ ctx.beginPath(); ctx.moveTo(X(c[0]),pad.t); ctx.lineTo(X(c[0]),Y(0)); ctx.strokeStyle=c[1]; ctx.setLineDash([5,4]); ctx.lineWidth=1.4; ctx.stroke(); ctx.setLineDash([]); });
+  ctx.setLineDash([]);
+  [[A.stat,'A: ',A.se,cA],[B.stat,'B: ',B.se,cB]].forEach(function(s){
+    const xs=X(s[0]*s[2]+s[3]);
+    ctx.beginPath(); ctx.moveTo(xs,pad.t+10); ctx.lineTo(xs,Y(0)); ctx.strokeStyle=s[0]>=0?'#dd6b20':'#2f855a'; ctx.lineWidth=2.2; ctx.stroke();
+    ctx.fillStyle='#c05621'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(s[1]+f4(s[0]),xs,(s[0]>=0?pad.t+24:h-pad.b-8));
+  });
+  ctx.fillStyle='#1e3a5f'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('A: n = '+A.n+', SE = '+f4(A.se)+'   \u2022   B: n = '+B.n+', SE = '+f4(B.se)+' \u2192 campana m\u00e1s angosta',w/2,h-8);
+  ctx.font='11px sans-serif'; ctx.fillStyle='#805ad5'; ctx.fillText('\u2500\u2500 A',60,pad.t); ctx.fillStyle='#2b6cb0'; ctx.fillText('\u2500\u2500 B',100,pad.t);
+}
+
+/* ==== ASISTENTE ESTADISTICO (CHAT) ==== */
+function chatBot(html){
+  const d=document.createElement('div'); d.className='msg bot'; d.innerHTML=html;
+  $('chatMensajes').appendChild(d); $('chatMensajes').scrollTop=1e6;
+}
+function chatUser(txt){
+  const d=document.createElement('div'); d.className='msg user'; d.textContent=txt;
+  $('chatMensajes').appendChild(d); $('chatMensajes').scrollTop=1e6;
+}
+function respCola(){
+  if(!cfgActual){ chatBot('Primero resuelve un ejercicio y luego te explico la cola elegida.'); return; }
+  const c=cfgActual.cola;
+  const txt=c==='dos'?'prueba BILATERAL (\u2260)':(c==='derecha'?'prueba UNILATERAL de cola DERECHA (>)':'prueba UNILATERAL de cola IZQUIERDA (<)');
+  chatBot('<b>Regla mental:</b> H\u2080 siempre afirma IGUALDAD (=); la direcci\u00f3n vive solo en H\u2081.<br>Tu problema us\u00f3 una '+txt+'.<br>'+(cfgActual.razonCola?esc(cfgActual.razonCola):'Detect\u00e9 la direcci\u00f3n por las palabras clave de la pregunta final (aumentar\u2192derecha, disminuir\u2192izquierda, cambiar/diferir\u2192bilateral).'));
+}
+function respPvalor(){
+  if(!estadoActual){ chatBot('Resuelve un ejercicio y te explico su valor p con los datos concretos.'); return; }
+  const sol=estadoActual;
+  chatBot('El <b>valor p</b> = '+f4(sol.pval)+' es la probabilidad, suponiendo H\u2080 verdadera, de observar un resultado tan extremo o m\u00e1s que el tuyo, solo por azar.<br>Aqu\u00ed: '+f4(sol.pval)+' '+(sol.pval<sol.alpha?'< \u03b1 = '+f4(sol.alpha)+' \u2192 se rechaza H\u2080 (evidencia estad\u00edsticamente significativa).':'\u2265 \u03b1 = '+f4(sol.alpha)+' \u2192 no se rechaza H\u2080 (la diferencia puede deberse al azar del muestreo).')+'<br><b>Ojo:</b> NO es la probabilidad de que H\u2080 sea verdadera.');
+}
+function respNegocios(){
+  if(!estadoActual||!cfgActual){ chatBot('Resuelve primero un ejercicio para darte la lectura gerencial.'); return; }
+  chatBot(lecturaGerencial(estadoActual,cfgActual,estadoActual.rechaza));
+}
+function resumenTipoI(){
+  const d=(cfgActual&&cfgActual.dominio)||'general';
+  const M={
+    produccion:'Tipo I = detener una m\u00e1quina que s\u00ed estaba bien calibrada (costo innecesario de mantenimiento); Tipo II = dejar pasar un lote defectuoso al mercado.',
+    finanzas:'Tipo I = intervenir una operaci\u00f3n financiera rentable por una falsa alarma; Tipo II = no detectar un desv\u00edo o p\u00e9rdida real y seguir perdiendo dinero.',
+    salud:'Tipo I = cambiar un protocolo cl\u00ednico que funcionaba; Tipo II = seguir aplicando un tratamiento inadecuado sin detectarlo.',
+    servicio:'Tipo I = redise\u00f1ar un proceso de atenci\u00f3n que cumple el est\u00e1ndar; Tipo II = dejar que los clientes sigan esperando m\u00e1s de lo prometido.',
+    educacion:'Tipo I = cambiar una metodolog\u00eda docente que funcionaba; Tipo II = no detectar un bajo desempe\u00f1o real de los estudiantes.',
+    juego:'Tipo I = sustituir una moneda/dado justo crey\u00e9ndolo cargado; Tipo II = seguir jugando con un dispositivo realmente cargado.',
+    general:'Tipo I = intervenir cuando nada cambi\u00f3 (costo innecesario); Tipo II = dejar pasar un problema real sin actuar.'
+  };
+  return M[d]||M.general;
+}
+function respError(){
+  let extra='';
+  if(estadoActual&&estadoActual.tipo==='beta') extra='<br><b>En este ejercicio:</b> \u03b2 = '+f4(estadoActual.beta)+' \u2192 potencia 1\u2212\u03b2 = '+f4(estadoActual.potencia)+'.';
+  chatBot('<b>Error Tipo I (\u03b1, falsa alarma):</b> rechazar H\u2080 cuando es verdadera. Lo controlas t\u00fa fijando \u03b1 (aqu\u00ed '+f4((estadoActual&&estadoActual.alpha)||0.05)+'). '+resumenTipoI()+'<br><b>Error Tipo II (\u03b2, problema oculto):</b> no rechazar H\u2080 cuando es falsa. Depende de n, \u03b1 y del cambio real a detectar.'+extra+'<br>Bajar \u03b1 sube \u03b2: son fuerzas opuestas. Solo aumentar <b>n</b> mejora ambos a la vez.');
+}
+function responderChat(q){
+  const t=quitarAcentos(String(q||'')).toLowerCase();
+  if(/cola|unilateral|bilateral|por que esa/.test(t)) return respCola();
+  if(/p[\s-]*valor|pval|valor p/.test(t)) return respPvalor();
+  if(/negocio|gerencial|empresa|practica|decision/.test(t)) return respNegocios();
+  if(/error tipo|tipo ii|tipo i |beta|\u03b2|riesgo/.test(t)) return respError();
+  if(/otro problema|reiniciar|limpiar/.test(t)){ chatBot('\uD83D\uDD01 Pulsa "Limpiar", elige un ejemplo del panel izquierdo o pega un nuevo enunciado y pulsa <b>Analizar</b>.'); return; }
+  if(/distribucion|por que (z|t)|z o t|estudiante/.test(t)){
+    if(estadoActual&&estadoActual.tipo==='media') chatBot('Se us\u00f3 '+(estadoActual.usaZ?'<b>Z</b> porque \u03c3 es conocida (o n \u2265 30 con s como aproximaci\u00f3n).':'<b>t de Student</b> porque solo se dispone de la desviaci\u00f3n muestral s (gl = n\u22121 = '+(estadoActual.df!=null?estadoActual.df:'n\u22121')+').')+' t tiene colas m\u00e1s gruesas: corrige la incertidumbre extra de estimar \u03c3.');
+    else chatBot('En proporciones siempre se usa <b>Z</b>: la desviaci\u00f3n est\u00e1ndar bajo H\u2080 (\u221a(p\u2080(1\u2212p\u2080)/n)) es conocida porque depende solo de p\u2080 y n.');
+    return;
+  }
+  if(/critico|valor critico/.test(t)){ chatBot('El <b>valor cr\u00edtico</b> marca el borde de la regi\u00f3n de rechazo: si tu estad\u00edstico lo supera, rechazas H\u2080. Equivale al m\u00e9todo del valor p, solo que comparado al rev\u00e9s (estad\u00edstico vs cr\u00edtico en vez de valor p vs \u03b1).'); return; }
+  if(/potencia|power/.test(t)){ chatBot('La <b>potencia (1\u2212\u03b2)</b> es la probabilidad de detectar un cambio real cuando existe. Aumenta con muestras m\u00e1s grandes, efectos m\u00e1s grandes o \u03b1 m\u00e1s relajado.'); return; }
+  chatBot('Puedo explicarte: \u2460 por qu\u00e9 esa cola, \u2461 qu\u00e9 significa el valor p, \u2462 interpretaci\u00f3n de negocios, \u2463 riesgo de errores Tipo I/II. Tambi\u00e9n pregunta por la distribuci\u00f3n (Z o t), el valor cr\u00edtico o la potencia.');
+}
+document.querySelectorAll('[data-pregunta]').forEach(function(b){
+  b.addEventListener('click',function(){ chatUser(b.textContent); responderChat(b.dataset.pregunta); });
+});
+function enviarChat(){
+  const v=$('chatTexto').value.trim(); if(!v) return;
+  chatUser(v); $('chatTexto').value=''; responderChat(v);
+}
+$('btnChatEnviar').addEventListener('click',enviarChat);
+$('chatTexto').addEventListener('keydown',function(e){ if(e.key==='Enter') enviarChat(); });
+</script>
+</body>
+</html>
